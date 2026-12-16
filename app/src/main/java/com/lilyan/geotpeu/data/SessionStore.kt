@@ -1,0 +1,67 @@
+package com.lilyan.geotpeu.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+private val Context.dataStore by preferencesDataStore(name = "geotpeu")
+
+/** Tout ce qui est sensible (secret, tokens) vit ici, chiffré. */
+@Serializable
+data class Session(
+    val config: StellantisConfig? = null,
+    val pkceVerifier: String? = null,
+    val pkceState: String? = null,
+    val refreshToken: String? = null,
+    val accessToken: String? = null,
+    val accessExpiresAtEpochSec: Long = 0,
+    val vehicleId: String? = null,
+) {
+    val isLoggedIn: Boolean get() = config != null && refreshToken != null
+}
+
+class SessionStore(
+    private val context: Context,
+    private val cipher: KeystoreCipher = KeystoreCipher(),
+    private val json: Json = Json { ignoreUnknownKeys = true },
+) {
+    private val sessionKey = stringPreferencesKey("session")
+    private val lastStateKey = stringPreferencesKey("last_state")
+
+    val session: Flow<Session> = context.dataStore.data.map { prefs ->
+        prefs[sessionKey]
+            ?.let { runCatching { json.decodeFromString<Session>(cipher.decrypt(it)) }.getOrNull() }
+            ?: Session()
+    }
+
+    suspend fun current(): Session = session.first()
+
+    suspend fun update(transform: (Session) -> Session) {
+        context.dataStore.edit { prefs ->
+            val old = prefs[sessionKey]
+                ?.let { runCatching { json.decodeFromString<Session>(cipher.decrypt(it)) }.getOrNull() }
+                ?: Session()
+            prefs[sessionKey] = cipher.encrypt(json.encodeToString(transform(old)))
+        }
+    }
+
+    suspend fun clear() {
+        context.dataStore.edit { it.clear() }
+    }
+
+    /** Le dernier état n'est pas sensible : stocké en clair pour un widget rapide. */
+    val lastState: Flow<CachedChargeState?> = context.dataStore.data.map { prefs ->
+        prefs[lastStateKey]?.let { runCatching { json.decodeFromString<CachedChargeState>(it) }.getOrNull() }
+    }
+
+    suspend fun saveLastState(state: CachedChargeState) {
+        context.dataStore.edit { it[lastStateKey] = json.encodeToString(state) }
+    }
+}
