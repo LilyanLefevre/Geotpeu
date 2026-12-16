@@ -33,7 +33,7 @@ class SessionStore(
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
     private val sessionKey = stringPreferencesKey("session")
-    private val lastStateKey = stringPreferencesKey("last_state")
+    private val lastStateKey = stringPreferencesKey("last_status")
 
     val session: Flow<Session> = context.dataStore.data.map { prefs ->
         prefs[sessionKey]
@@ -56,12 +56,19 @@ class SessionStore(
         context.dataStore.edit { it.clear() }
     }
 
-    /** Le dernier état n'est pas sensible : stocké en clair pour un widget rapide. */
-    val lastState: Flow<CachedChargeState?> = context.dataStore.data.map { prefs ->
-        prefs[lastStateKey]?.let { runCatching { json.decodeFromString<CachedChargeState>(it) }.getOrNull() }
+    /**
+     * Dernier statut brut de l'API. Chiffré aussi, car il contient la position de la voiture.
+     */
+    val lastStatus: Flow<CachedStatus?> = context.dataStore.data.map { prefs ->
+        prefs[lastStateKey]?.let {
+            runCatching { json.decodeFromString<CachedStatus>(cipher.decrypt(it)) }.getOrNull()
+        }
     }
 
-    suspend fun saveLastState(state: CachedChargeState) {
-        context.dataStore.edit { it[lastStateKey] = json.encodeToString(state) }
+    suspend fun saveLastStatus(status: CachedStatus) {
+        context.dataStore.edit { it[lastStateKey] = cipher.encrypt(json.encodeToString(status)) }
     }
 }
+
+@Serializable
+data class CachedStatus(val json: String, val fetchedAtEpochSec: Long)

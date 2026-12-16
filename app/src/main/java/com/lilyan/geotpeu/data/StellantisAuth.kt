@@ -2,7 +2,7 @@ package com.lilyan.geotpeu.data
 
 import android.net.Uri
 import android.util.Base64
-import com.lilyan.geotpeu.domain.NotAuthenticatedException
+import com.lilyan.geotpeu.domain.RefreshError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,8 +55,8 @@ class StellantisAuth(
     /** Étape 2 : échange le code (récupéré via la redirection ou collé à la main). */
     suspend fun completeLogin(code: String) {
         val session = store.current()
-        val config = session.config ?: throw NotAuthenticatedException("Config manquante")
-        val verifier = session.pkceVerifier ?: throw NotAuthenticatedException("Login non démarré")
+        val config = session.config ?: throw RefreshError.NotAuthenticated("Config manquante")
+        val verifier = session.pkceVerifier ?: throw RefreshError.NotAuthenticated("Login non démarré")
         val token = tokenRequest(
             config,
             FormBody.Builder()
@@ -87,8 +87,8 @@ class StellantisAuth(
         ) {
             return session.accessToken
         }
-        val config = session.config ?: throw NotAuthenticatedException("Pas configuré")
-        val refresh = session.refreshToken ?: throw NotAuthenticatedException("Pas connecté")
+        val config = session.config ?: throw RefreshError.NotAuthenticated("Pas configuré")
+        val refresh = session.refreshToken ?: throw RefreshError.NotAuthenticated("Pas connecté")
         val token = tokenRequest(
             config,
             FormBody.Builder()
@@ -120,8 +120,8 @@ class StellantisAuth(
                 when {
                     response.isSuccessful -> json.decodeFromString<TokenResponse>(text)
                     response.code in 400..401 ->
-                        throw NotAuthenticatedException("IDP a refusé (${response.code}) : reconnecte-toi")
-                    else -> throw IllegalStateException("IDP HTTP ${response.code}")
+                        throw RefreshError.NotAuthenticated("IDP a refusé (${response.code}) : reconnecte-toi")
+                    else -> throw RefreshError.Server(response.code)
                 }
             }
         }

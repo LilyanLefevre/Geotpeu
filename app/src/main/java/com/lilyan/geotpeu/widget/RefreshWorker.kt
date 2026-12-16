@@ -12,7 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.lilyan.geotpeu.data.AppGraph
-import com.lilyan.geotpeu.domain.NotAuthenticatedException
+import com.lilyan.geotpeu.domain.RefreshError
 import java.util.concurrent.TimeUnit
 
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -23,7 +23,8 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val error = result.exceptionOrNull()
         return when {
             error == null -> Result.success()
-            error is NotAuthenticatedException -> Result.failure() // inutile de réessayer
+            error is RefreshError.NotAuthenticated -> Result.failure() // inutile de réessayer
+            runAttemptCount >= 2 -> Result.success() // le prochain cycle périodique prendra le relais
             else -> Result.retry()
         }
     }

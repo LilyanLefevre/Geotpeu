@@ -3,20 +3,43 @@ package com.lilyan.geotpeu.data
 import com.lilyan.geotpeu.domain.ChargeSpeed
 import com.lilyan.geotpeu.domain.ChargeState
 import com.lilyan.geotpeu.domain.ChargingStatus
+import com.lilyan.geotpeu.domain.ClimateFailure
+import com.lilyan.geotpeu.domain.ClimateState
 import com.lilyan.geotpeu.domain.Distance
+import com.lilyan.geotpeu.domain.GeoPoint
+import com.lilyan.geotpeu.domain.LockState
+import com.lilyan.geotpeu.domain.Opening
 import com.lilyan.geotpeu.domain.Percent
-import kotlinx.serialization.Serializable
+import com.lilyan.geotpeu.domain.VehicleSnapshot
 import java.time.Duration
 import java.time.Instant
 
-internal fun StatusDto.toChargeState(now: Instant = Instant.now()): ChargeState {
+/** Mapping pur DTO → domaine. Tolérant : un champ absent donne null, jamais un crash. */
+internal fun StatusDto.toSnapshot(fetchedAt: Instant): VehicleSnapshot {
     val electric = energy.firstOrNull { it.type == "Electric" }
         ?: throw IllegalStateException("Pas de bloc énergie électrique dans le statut")
-    return ChargeState(
-        soc = Percent.of(electric.level ?: 0.0),
-        autonomy = Distance(electric.autonomy?.toInt() ?: 0),
-        status = electric.charging.toStatus(),
-        readAt = electric.updatedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: now,
+    return VehicleSnapshot(
+        charge = ChargeState(
+            soc = Percent.of(electric.level ?: 0.0),
+            autonomy = Distance(electric.autonomy?.toInt() ?: 0),
+            status = electric.charging.toStatus(),
+            readAt = electric.updatedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: fetchedAt,
+        ),
+        sohPercent = electric.battery?.health?.capacity?.takeIf { it in 1.0..100.0 },
+        climate = preconditioning?.airConditioning.toClimate(),
+        lock = doorsState.toLock(),
+        openings = doorsState?.opening.orEmpty().mapNotNull { o ->
+            val id = o.identifier ?: return@mapNotNull null
+            Opening(doorName(id), o.state == "Open")
+        },
+        odometerKm = odometer?.mileage?.toInt(),
+        outsideTempC = environment?.air?.temp,
+        aux12V = battery?.voltage?.takeIf { it > 0 },
+        moving = kinetic?.moving,
+        position = lastPosition?.geometry?.coordinates
+            ?.takeIf { it.size >= 2 }
+            ?.let { GeoPoint(lat = it[1], lon = it[0]) },
+        fetchedAt = fetchedAt,
     )
 }
 
@@ -35,51 +58,38 @@ private fun ChargingDto?.toStatus(): ChargingStatus = when (this?.status) {
     else -> if (this?.plugged == true) ChargingStatus.Plugged else ChargingStatus.Disconnected
 }
 
-// --- Cache local (format stable, indépendant du DTO de l'API) ---
-
-@Serializable
-data class CachedChargeState(
-    val soc: Int,
-    val autonomyKm: Int,
-    val status: String,
-    val remainingSec: Long? = null,
-    val rateKmh: Int? = null,
-    val speed: String? = null,
-    val readAtEpochSec: Long,
-)
-
-internal fun ChargeState.toCached(): CachedChargeState {
-    val charging = status as? ChargingStatus.Charging
-    return CachedChargeState(
-        soc = soc.value,
-        autonomyKm = autonomy.km,
-        status = when (status) {
-            ChargingStatus.Disconnected -> "disconnected"
-            ChargingStatus.Plugged -> "plugged"
-            is ChargingStatus.Charging -> "charging"
-            ChargingStatus.Finished -> "finished"
-            ChargingStatus.Failure -> "failure"
-        },
-        remainingSec = charging?.remaining?.seconds,
-        rateKmh = charging?.rateKmPerHour,
-        speed = charging?.speed?.name,
-        readAtEpochSec = readAt.epochSecond,
+private fun AirConditioningDto?.toClimate(): ClimateState = when (this?.status) {
+    "Enabled" -> ClimateState.On
+    "Disabled", "Finished" -> ClimateState.Off
+    "Failure" -> ClimateState.Failure(
+        when (failureCause) {
+            "DoorOpened" -> ClimateFailure.DoorOpened
+            "LowBattery" -> ClimateFailure.LowBattery
+            "WindowsRoofOpened" -> ClimateFailure.WindowsOpen
+            "Defect" -> ClimateFailure.Defect
+            else -> ClimateFailure.Other
+        }
     )
+    else -> ClimateState.Unknown
 }
 
-internal fun CachedChargeState.toDomain(): ChargeState = ChargeState(
-    soc = Percent.of(soc),
-    autonomy = Distance(autonomyKm),
-    status = when (status) {
-        "plugged" -> ChargingStatus.Plugged
-        "charging" -> ChargingStatus.Charging(
-            remaining = remainingSec?.let(Duration::ofSeconds),
-            rateKmPerHour = rateKmh,
-            speed = speed?.let { runCatching { ChargeSpeed.valueOf(it) }.getOrNull() } ?: ChargeSpeed.Unknown,
-        )
-        "finished" -> ChargingStatus.Finished
-        "failure" -> ChargingStatus.Failure
-        else -> ChargingStatus.Disconnected
-    },
-    readAt = Instant.ofEpochSecond(readAtEpochSec),
-)
+private fun DoorsStateDto?.toLock(): LockState {
+    val states = this?.lockedState.orEmpty()
+    return when {
+        states.isEmpty() -> LockState.Unknown
+        states.any { it.contains("Unlocked") } -> LockState.Unlocked
+        states.any { it == "Locked" || it == "SuperLocked" } -> LockState.Locked
+        else -> LockState.Unknown
+    }
+}
+
+private fun doorName(id: String) = when (id) {
+    "Driver" -> "Conducteur"
+    "Passenger" -> "Passager"
+    "RearLeft" -> "Arrière gauche"
+    "RearRight" -> "Arrière droite"
+    "Trunk" -> "Coffre"
+    "RearWindow" -> "Lunette"
+    "RoofWindow" -> "Toit"
+    else -> id
+}

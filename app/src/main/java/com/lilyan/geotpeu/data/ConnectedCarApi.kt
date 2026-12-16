@@ -1,6 +1,6 @@
 package com.lilyan.geotpeu.data
 
-import com.lilyan.geotpeu.domain.NotAuthenticatedException
+import com.lilyan.geotpeu.domain.RefreshError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -22,7 +22,58 @@ data class VehiclesDto(@SerialName("_embedded") val embedded: Embedded? = null) 
 data class VehicleDto(val id: String, val vin: String? = null)
 
 @Serializable
-data class StatusDto(val energy: List<EnergyDto> = emptyList())
+data class StatusDto(
+    val energy: List<EnergyDto> = emptyList(),
+    val preconditioning: PreconditioningDto? = null,
+    val doorsState: DoorsStateDto? = null,
+    val odometer: OdometerDto? = null,
+    val environment: EnvironmentDto? = null,
+    val battery: AuxBatteryDto? = null,
+    val kinetic: KineticDto? = null,
+    val lastPosition: PositionDto? = null,
+)
+
+@Serializable
+data class AuxBatteryDto(val voltage: Double? = null)
+
+@Serializable
+data class KineticDto(val moving: Boolean? = null)
+
+@Serializable
+data class PositionDto(val geometry: GeometryDto? = null)
+
+@Serializable
+data class GeometryDto(val coordinates: List<Double> = emptyList())
+
+@Serializable
+data class TractionBatteryDto(val capacity: Double? = null, val health: BatteryHealthDto? = null)
+
+@Serializable
+data class BatteryHealthDto(val capacity: Double? = null, val resistance: Double? = null)
+
+@Serializable
+data class PreconditioningDto(val airConditioning: AirConditioningDto? = null)
+
+@Serializable
+data class AirConditioningDto(val status: String? = null, val failureCause: String? = null)
+
+@Serializable
+data class DoorsStateDto(
+    val lockedState: List<String> = emptyList(),
+    val opening: List<DoorOpeningDto> = emptyList(),
+)
+
+@Serializable
+data class DoorOpeningDto(val identifier: String? = null, val state: String? = null)
+
+@Serializable
+data class OdometerDto(val mileage: Double? = null)
+
+@Serializable
+data class EnvironmentDto(val air: AirDto? = null)
+
+@Serializable
+data class AirDto(val temp: Double? = null)
 
 @Serializable
 data class EnergyDto(
@@ -31,6 +82,7 @@ data class EnergyDto(
     val autonomy: Double? = null,
     val updatedAt: String? = null,
     val charging: ChargingDto? = null,
+    val battery: TractionBatteryDto? = null,
 )
 
 @Serializable
@@ -52,20 +104,20 @@ class ConnectedCarApi(
     suspend fun vehicles(): List<VehicleDto> =
         get<VehiclesDto>("/user/vehicles").embedded?.vehicles.orEmpty()
 
-    suspend fun status(vehicleId: String): StatusDto =
-        get("/user/vehicles/$vehicleId/status")
+    /** JSON brut du statut : c'est lui qu'on met en cache, le mapping se fait à la lecture. */
+    suspend fun statusJson(vehicleId: String): String = getRaw("/user/vehicles/$vehicleId/status")
 
-    private suspend inline fun <reified T> get(path: String): T {
-        val text = call(path, forceRefresh = false)
+    private suspend inline fun <reified T> get(path: String): T = json.decodeFromString(getRaw(path))
+
+    private suspend fun getRaw(path: String): String =
+        call(path, forceRefresh = false)
             ?: call(path, forceRefresh = true) // 401 : on retente une fois avec un token neuf
-            ?: throw NotAuthenticatedException("API a refusé le token : reconnecte-toi")
-        return json.decodeFromString(text)
-    }
+            ?: throw RefreshError.NotAuthenticated("API a refusé le token : reconnecte-toi")
 
     /** Renvoie le corps, ou null sur 401. */
     private suspend fun call(path: String, forceRefresh: Boolean): String? {
         val token = auth.validAccessToken(forceRefresh)
-        val config = store.current().config ?: throw NotAuthenticatedException("Pas configuré")
+        val config = store.current().config ?: throw RefreshError.NotAuthenticated("Pas configuré")
         return withContext(Dispatchers.IO) {
             val url = (StellantisEndpoints.API_BASE + path).toHttpUrl().newBuilder()
                 .addQueryParameter("client_id", config.clientId)
@@ -80,7 +132,7 @@ class ConnectedCarApi(
             http.newCall(request).execute().use { response ->
                 when {
                     response.code == 401 -> null
-                    !response.isSuccessful -> throw IllegalStateException("API HTTP ${response.code}")
+                    !response.isSuccessful -> throw RefreshError.Server(response.code)
                     else -> response.body?.string().orEmpty()
                 }
             }
