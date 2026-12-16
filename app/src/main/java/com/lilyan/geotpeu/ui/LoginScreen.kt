@@ -1,25 +1,30 @@
 package com.lilyan.geotpeu.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,54 +41,116 @@ fun LoginScreen(
     onManualCode: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var clientId by remember { mutableStateOf(previous?.clientId.orEmpty()) }
-    var clientSecret by remember { mutableStateOf(previous?.clientSecret.orEmpty()) }
-    var country by remember { mutableStateOf(previous?.countryCode ?: "fr") }
-    var manualCode by remember { mutableStateOf("") }
-    val shape = RoundedCornerShape(14.dp)
+    var clientId by rememberSaveable { mutableStateOf(previous?.clientId.orEmpty()) }
+    var clientSecret by rememberSaveable { mutableStateOf(previous?.clientSecret.orEmpty()) }
+    var country by rememberSaveable { mutableStateOf(previous?.countryCode ?: "fr") }
+    var manualCode by rememberSaveable { mutableStateOf("") }
+    var showHelp by remember { mutableStateOf(false) }
+
+    // Erreur fréquente : mettre son email et son mot de passe MyPeugeot ici.
+    val looksLikeEmail = "@" in clientId
+    val idError = if (looksLikeEmail) "Ce n'est pas ton email : c'est l'identifiant de l'appli" else null
 
     Column(
         modifier
             .fillMaxSize()
-            .background(Palette.Background)
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Geotpeu", style = MaterialTheme.typography.titleLarge)
-        Text("Connecte ta e-208", style = MaterialTheme.typography.bodyLarge, color = Palette.Muted)
-        error?.let { Text(it, color = Palette.Error, style = MaterialTheme.typography.bodyMedium) }
-
-        Text("Identifiants de l'appli Stellantis", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(clientId, { clientId = it.trim() }, label = { Text("client_id") },
-            singleLine = true, shape = shape, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(clientSecret, { clientSecret = it.trim() }, label = { Text("client_secret") },
-            singleLine = true, shape = shape, visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(country, { country = it.trim().lowercase().take(2) }, label = { Text("Pays (fr, be…)") },
-            singleLine = true, shape = shape, modifier = Modifier.fillMaxWidth())
-
-        Button(
-            enabled = !busy && clientId.isNotBlank() && clientSecret.isNotBlank() && country.length == 2,
-            onClick = { onOpenLogin(StellantisConfig(clientId, clientSecret, country)) },
-            shape = shape,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Se connecter avec MyPeugeot") }
-
+        Text("Geotpeu", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Si la page ne revient pas dans l'appli : récupère le paramètre code= de l'URL " +
-                "mymap://… (outils dev du navigateur) et colle-le ici.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Palette.Muted,
+            "Deux étapes : les identifiants de l'appli Stellantis, puis ton login MyPeugeot habituel.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedTextField(manualCode, { manualCode = it.trim() }, label = { Text("Code (36 caractères)") },
-            singleLine = true, shape = shape, modifier = Modifier.fillMaxWidth())
-        OutlinedButton(
-            enabled = !busy && manualCode.length >= 30,
-            onClick = { onManualCode(manualCode) },
-            shape = shape,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text(if (busy) "Connexion…" else "Valider le code") }
+        error?.let {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("1. Identifiants de l'appli", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Ce ne sont PAS ton email et ton mot de passe. Ce sont les identifiants OAuth " +
+                        "de l'application (client_id / client_secret).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { showHelp = !showHelp }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    Text(if (showHelp) "Masquer l'aide" else "Où les trouver ?")
+                }
+                AnimatedVisibility(showHelp) {
+                    Text(
+                        "• Portail développeur Stellantis : dans la fiche de ton application.\n" +
+                            "• Ou psa_car_controller : son assistant de config les récupère depuis l'appli " +
+                            "MyPeugeot et les écrit dans config.json (client_id, client_secret).",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                OutlinedTextField(
+                    clientId, { clientId = it.trim() },
+                    label = { Text("client_id") },
+                    isError = looksLikeEmail,
+                    supportingText = idError?.let { { Text(it) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    clientSecret, { clientSecret = it.trim() },
+                    label = { Text("client_secret") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    country, { country = it.trim().lowercase().take(2) },
+                    label = { Text("Pays") },
+                    supportingText = { Text("Code à 2 lettres : fr, be, ch…") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("2. Connexion MyPeugeot", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Tu seras redirigé vers la page Peugeot. Là, tu mets ton email et ton mot de passe.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    enabled = !busy && !looksLikeEmail && clientId.isNotBlank() &&
+                        clientSecret.isNotBlank() && country.length == 2,
+                    onClick = { onOpenLogin(StellantisConfig(clientId, clientSecret, country)) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text(if (busy) "Connexion…" else "Ouvrir la page Peugeot") }
+
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text(
+                    "Si la page ne revient pas dans l'appli, copie le paramètre code= de l'adresse " +
+                        "mymap://… et colle-le ici.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    manualCode, { manualCode = it.trim() },
+                    label = { Text("Code") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    enabled = !busy && manualCode.length >= 30,
+                    onClick = { onManualCode(manualCode) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text("Valider le code") }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }

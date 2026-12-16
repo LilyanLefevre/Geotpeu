@@ -82,7 +82,7 @@ fun DashboardScreen(
     PullToRefreshBox(
         isRefreshing = state.refreshing,
         onRefresh = onRefresh,
-        modifier = modifier.fillMaxSize().background(Palette.Background),
+        modifier = modifier.fillMaxSize(),
     ) {
         Column(
             Modifier
@@ -195,11 +195,13 @@ private fun BatteryBar(level: Float, charging: Boolean) {
         charging -> Palette.Charging
         level <= 0.15f -> Palette.Error
         level <= 0.25f -> Palette.Warning
-        else -> Palette.Text
+        else -> Palette.Accent
     }
+    val track = Palette.Track
+    val marker = Palette.Background
     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
         val r = CornerRadius(size.height / 2)
-        drawRoundRect(Palette.Track, cornerRadius = r)
+        drawRoundRect(track, cornerRadius = r)
         val w = size.width * animated
         if (w > 0f) {
             drawRoundRect(fill, size = Size(w, size.height), cornerRadius = r)
@@ -217,7 +219,7 @@ private fun BatteryBar(level: Float, charging: Boolean) {
         }
         // Repère 80 %, la limite conseillée au quotidien.
         val m = size.width * 0.8f
-        drawLine(Palette.Background.copy(alpha = 0.6f), Offset(m, 4f), Offset(m, size.height - 4f), strokeWidth = 3f)
+        drawLine(marker.copy(alpha = 0.6f), Offset(m, 4f), Offset(m, size.height - 4f), strokeWidth = 3f)
     }
 }
 
@@ -294,7 +296,12 @@ private fun ControlButton(
             contentAlignment = Alignment.Center,
         ) {
             if (pending) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = Palette.Text)
-            else Icon(icon, contentDescription = label, tint = Palette.Text.copy(alpha = alpha), modifier = Modifier.size(28.dp))
+            else Icon(
+                icon,
+                contentDescription = label,
+                tint = (if (active) Palette.OnAccent else Palette.Text).copy(alpha = alpha),
+                modifier = Modifier.size(28.dp),
+            )
         }
         Spacer(Modifier.height(6.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.Muted.copy(alpha = alpha),

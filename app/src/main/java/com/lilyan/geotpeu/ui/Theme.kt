@@ -1,51 +1,55 @@
 package com.lilyan.geotpeu.ui
 
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Palette sombre et sobre, un seul accent. */
+/**
+ * Couleurs de l'appli, lues dans le thème Material : elles suivent le mode clair/sombre
+ * et les couleurs du fond d'écran (Material You) sur Android 12+.
+ */
 object Palette {
-    val Background = Color(0xFF0B0C0E)
-    val Card = Color(0xFF16181C)
-    val CardHigh = Color(0xFF202328)
-    val Text = Color(0xFFF2F3F5)
-    val Muted = Color(0xFF8B9099)
-    val Accent = Color(0xFF3E6AE1)
-    val Charging = Color(0xFF34C77B)
-    val Warning = Color(0xFFE5A13B)
-    val Error = Color(0xFFE5534B)
-    val Track = Color(0xFF2A2D33)
+    val Background: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
+    val Card: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer
+    val CardHigh: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+    val Text: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface
+    val Muted: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
+    val Accent: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+    val OnAccent: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onPrimary
+    val Track: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
+    val Error: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
+    val Charging: Color @Composable @ReadOnlyComposable
+        get() = if (isSystemInDarkTheme()) Color(0xFF34C77B) else Color(0xFF1E8E55)
+    val Warning: Color @Composable @ReadOnlyComposable
+        get() = if (isSystemInDarkTheme()) Color(0xFFE5A13B) else Color(0xFFB36B00)
 }
 
 @Composable
 fun GeotpeuTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val colors = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> darkColorScheme()
+        else -> lightColorScheme()
+    }
+    val base = Typography()
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Palette.Accent,
-            onPrimary = Color.White,
-            background = Palette.Background,
-            onBackground = Palette.Text,
-            surface = Palette.Background,
-            onSurface = Palette.Text,
-            surfaceVariant = Palette.Card,
-            onSurfaceVariant = Palette.Muted,
-            surfaceContainer = Palette.Card,
-            surfaceContainerHigh = Palette.CardHigh,
-            error = Palette.Error,
-        ),
-        typography = Typography(
-            displayLarge = TextStyle(fontSize = 96.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp),
-            titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
-            titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium),
-            bodyLarge = TextStyle(fontSize = 16.sp),
-            bodyMedium = TextStyle(fontSize = 14.sp),
-            labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+        colorScheme = colors,
+        typography = base.copy(
+            displayLarge = base.displayLarge.copy(fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Light),
         ),
         content = content,
     )

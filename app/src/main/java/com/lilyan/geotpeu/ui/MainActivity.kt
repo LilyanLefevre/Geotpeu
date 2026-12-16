@@ -4,18 +4,17 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
@@ -35,8 +34,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val dark = SystemBarStyle.dark(Palette.Background.toArgb())
-        enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
+        enableEdgeToEdge() // barres système claires ou sombres selon le mode du téléphone
         handleRedirect(intent)
         RefreshWorker.schedule(this)
 
@@ -56,7 +54,7 @@ class MainActivity : ComponentActivity() {
                         vm.toastShown()
                     }
                 }
-                Box(Modifier.fillMaxSize().background(Palette.Background).safeDrawingPadding()) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.safeDrawingPadding()) {
                     when (val session = state.session) {
                         SessionUi.Loading -> Unit
                         is SessionUi.LoggedOut -> LoginScreen(
@@ -77,7 +75,7 @@ class MainActivity : ComponentActivity() {
                             onLogout = vm::logout,
                         )
                     }
-                }
+                } }
             }
         }
     }
