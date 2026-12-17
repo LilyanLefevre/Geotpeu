@@ -16,17 +16,19 @@ import java.time.Instant
 
 /** Mapping pur DTO → domaine. Tolérant : un champ absent donne null, jamais un crash. */
 internal fun StatusDto.toSnapshot(fetchedAt: Instant): VehicleSnapshot {
-    val electric = energy.firstOrNull { it.type == "Electric" }
+    val electric = (energies + energy).firstOrNull { it.type == "Electric" }
         ?: throw IllegalStateException("Pas de bloc énergie électrique dans le statut")
+    val ext = electric.extension?.electric
     return VehicleSnapshot(
         charge = ChargeState(
             soc = Percent.of(electric.level ?: 0.0),
             autonomy = Distance(electric.autonomy?.toInt() ?: 0),
-            status = electric.charging.toStatus(),
-            readAt = electric.updatedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: fetchedAt,
+            status = (ext?.charging ?: electric.charging).toStatus(),
+            readAt = listOf(electric.updatedAt, electric.createdAt, updatedAt)
+                .firstNotNullOfOrNull { it?.let { t -> runCatching { Instant.parse(t) }.getOrNull() } } ?: fetchedAt,
         ),
-        sohPercent = electric.battery?.health?.capacity?.takeIf { it in 1.0..100.0 },
-        climate = preconditioning?.airConditioning.toClimate(),
+        sohPercent = (ext?.battery ?: electric.battery)?.health?.capacity?.takeIf { it in 1.0..100.0 },
+        climate = (preconditioning ?: preconditionning)?.airConditioning.toClimate(),
         lock = doorsState.toLock(),
         openings = doorsState?.opening.orEmpty().mapNotNull { o ->
             val id = o.identifier ?: return@mapNotNull null
@@ -34,7 +36,7 @@ internal fun StatusDto.toSnapshot(fetchedAt: Instant): VehicleSnapshot {
         },
         odometerKm = odometer?.mileage?.toInt(),
         outsideTempC = environment?.air?.temp,
-        aux12V = battery?.voltage?.takeIf { it > 0 },
+        aux12VLevel = battery?.voltage?.takeIf { it > 0 }?.let(Percent::of),
         moving = kinetic?.moving,
         position = lastPosition?.geometry?.coordinates
             ?.takeIf { it.size >= 2 }
@@ -74,7 +76,7 @@ private fun AirConditioningDto?.toClimate(): ClimateState = when (this?.status) 
 }
 
 private fun DoorsStateDto?.toLock(): LockState {
-    val states = this?.lockedState.orEmpty()
+    val states = this?.lockedStates.orEmpty().ifEmpty { this?.lockedState.orEmpty() }
     return when {
         states.isEmpty() -> LockState.Unknown
         states.any { it.contains("Unlocked") } -> LockState.Unlocked

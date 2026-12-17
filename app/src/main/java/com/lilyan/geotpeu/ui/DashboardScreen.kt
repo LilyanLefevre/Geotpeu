@@ -319,7 +319,7 @@ private fun InfoGrid(s: VehicleSnapshot) {
         "Climatisation" to Format.climate(s.climate),
         "Verrouillage" to Format.lock(s.lock),
         "Ouvrants" to if (openings.isEmpty()) "Tout fermé" else openings.joinToString { it.name },
-        "Batterie 12 V" to (s.aux12V?.let { String.format(Locale.FRANCE, "%.1f V", it) } ?: "—"),
+        "Batterie 12 V" to (s.aux12VLevel?.let { "${it.value} %" } ?: "—"),
         "Extérieur" to (s.outsideTempC?.let { String.format(Locale.FRANCE, "%.0f °C", it) } ?: "—"),
         "En mouvement" to when (s.moving) { true -> "Oui"; false -> "Non"; null -> "—" },
     )

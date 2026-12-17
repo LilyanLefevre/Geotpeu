@@ -4,96 +4,10 @@ import android.util.Log
 import com.lilyan.geotpeu.domain.RefreshError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-
-// --- DTO : seulement les champs utiles, le reste est ignoré ---
-
-@Serializable
-data class VehiclesDto(@SerialName("_embedded") val embedded: Embedded? = null) {
-    @Serializable
-    data class Embedded(val vehicles: List<VehicleDto> = emptyList())
-}
-
-@Serializable
-data class VehicleDto(val id: String, val vin: String? = null)
-
-@Serializable
-data class StatusDto(
-    val energy: List<EnergyDto> = emptyList(),
-    val preconditioning: PreconditioningDto? = null,
-    val doorsState: DoorsStateDto? = null,
-    val odometer: OdometerDto? = null,
-    val environment: EnvironmentDto? = null,
-    val battery: AuxBatteryDto? = null,
-    val kinetic: KineticDto? = null,
-    val lastPosition: PositionDto? = null,
-)
-
-@Serializable
-data class AuxBatteryDto(val voltage: Double? = null)
-
-@Serializable
-data class KineticDto(val moving: Boolean? = null)
-
-@Serializable
-data class PositionDto(val geometry: GeometryDto? = null)
-
-@Serializable
-data class GeometryDto(val coordinates: List<Double> = emptyList())
-
-@Serializable
-data class TractionBatteryDto(val capacity: Double? = null, val health: BatteryHealthDto? = null)
-
-@Serializable
-data class BatteryHealthDto(val capacity: Double? = null, val resistance: Double? = null)
-
-@Serializable
-data class PreconditioningDto(val airConditioning: AirConditioningDto? = null)
-
-@Serializable
-data class AirConditioningDto(val status: String? = null, val failureCause: String? = null)
-
-@Serializable
-data class DoorsStateDto(
-    val lockedState: List<String> = emptyList(),
-    val opening: List<DoorOpeningDto> = emptyList(),
-)
-
-@Serializable
-data class DoorOpeningDto(val identifier: String? = null, val state: String? = null)
-
-@Serializable
-data class OdometerDto(val mileage: Double? = null)
-
-@Serializable
-data class EnvironmentDto(val air: AirDto? = null)
-
-@Serializable
-data class AirDto(val temp: Double? = null)
-
-@Serializable
-data class EnergyDto(
-    val type: String? = null,
-    val level: Double? = null,
-    val autonomy: Double? = null,
-    val updatedAt: String? = null,
-    val charging: ChargingDto? = null,
-    val battery: TractionBatteryDto? = null,
-)
-
-@Serializable
-data class ChargingDto(
-    val plugged: Boolean? = null,
-    val status: String? = null,
-    val remainingTime: String? = null,
-    val chargingRate: Int? = null,
-    val chargingMode: String? = null,
-)
 
 private const val TAG = "Geotpeu"
 

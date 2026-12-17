@@ -1,0 +1,18 @@
+{
+  "updatedAt": "2026-12-17T21:40:00Z",
+  "energies": [
+    {"type": "Electric", "level": 64, "autonomy": 231, "createdAt": "2026-12-17T21:38:12Z",
+     "extension": {"electric": {
+       "charging": {"plugged": true, "status": "InProgress", "remainingTime": "PT1H25M",
+                    "chargingRate": 42, "chargingMode": "Slow", "type": "Full"},
+       "battery": {"health": {"capacity": 94.5, "resistance": 101}, "load": {"capacity": 46.3, "residual": 29.6}}}}}
+  ],
+  "preconditioning": {"airConditioning": {"createdAt": "2026-12-17T21:30:00Z", "status": "Enabled"}},
+  "doorsState": {"createdAt": "2026-12-17T21:38:12Z", "lockedStates": ["Unlocked"],
+                 "opening": [{"identifier": "Driver", "state": "Closed"}, {"identifier": "Trunk", "state": "Open"}]},
+  "environment": {"air": {"temp": 7.5, "createdAt": "2026-12-17T21:38:12Z"}},
+  "battery": {"voltage": 91, "createdAt": "2026-12-17T21:38:12Z"},
+  "kinetic": {"moving": false, "speed": 0},
+  "odometer": {"mileage": 23456.7},
+  "lastPosition": {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.3522, 48.8566, 35]}}
+}

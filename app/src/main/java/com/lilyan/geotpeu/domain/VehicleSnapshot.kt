@@ -12,7 +12,8 @@ data class VehicleSnapshot(
     val openings: List<Opening>,
     val odometerKm: Int?,
     val outsideTempC: Double?,
-    val aux12V: Double?,
+    /** Charge de la batterie 12 V (l'API la nomme « voltage » mais c'est un %). */
+    val aux12VLevel: Percent?,
     val moving: Boolean?,
     val position: GeoPoint?,
     /** Moment où on a reçu cette donnée de l'API. */

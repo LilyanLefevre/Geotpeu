@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+}
+
+// Version : la CI passe -PappVersion=1.2.3 depuis le tag v1.2.3. versionCode = 10203.
+val appVersion = providers.gradleProperty("appVersion").getOrElse("0.1.0")
+val appVersionCode = appVersion.split(".").map { it.toIntOrNull() ?: 0 }
+    .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
+
+// Signature de release : fichier .properties hors dépôt (storeFile, storePassword, keyAlias, keyPassword),
+// désigné par -Pgeotpeu.signing=/chemin ou dans ~/.gradle/gradle.properties. Absent : release non signée.
+val signing = providers.gradleProperty("geotpeu.signing").orNull?.let { path ->
+    Properties().apply { file(path).inputStream().use { load(it) } }
 }
 
 android {
@@ -13,17 +26,37 @@ android {
         applicationId = "com.lilyan.geotpeu"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
         // Schéma de la redirect URI OAuth. "mymap" = celui de l'appli MyPeugeot.
         // Si ton appli dev Stellantis a sa propre redirect URI, change-le ici.
         manifestPlaceholders["redirectScheme"] = "mymap"
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("keyPassword")
         }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug" // cohabite avec la release sur le même téléphone
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 
     compileOptions {
