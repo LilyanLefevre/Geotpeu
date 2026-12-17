@@ -1,12 +1,17 @@
 package com.lilyan.geotpeu.data
 
 import com.lilyan.geotpeu.domain.RefreshError
+import com.lilyan.geotpeu.domain.VehicleInfo
 import com.lilyan.geotpeu.domain.VehicleRepository
 import com.lilyan.geotpeu.domain.VehicleSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,8 +26,22 @@ import java.time.Instant
 class StellantisVehicleRepository(
     private val api: ConnectedCarApi,
     private val store: SessionStore,
+    private val pictures: VehiclePictureStore,
     private val json: Json,
 ) : VehicleRepository {
+
+    // Le fichier photo n'est pas observable : on réémet quand la session change (fin de téléchargement incluse).
+    private val pictureVersion = MutableStateFlow(0)
+
+    override val vehicle: Flow<VehicleInfo?> = combine(store.session, pictureVersion) { s, _ ->
+        val config = s.config ?: return@combine null
+        if (s.vehicleId == null) return@combine null
+        VehicleInfo(
+            name = s.vehicleName?.takeIf { it.isNotBlank() && it != "unknown" } ?: config.brand.label,
+            brand = s.vehicleBrand?.takeIf { it.isNotBlank() } ?: config.brand.label,
+            picturePath = pictures.file.takeIf { it.exists() }?.path,
+        )
+    }
 
     override val lastKnown: Flow<VehicleSnapshot?> = store.lastStatus.map { cached ->
         cached?.let {
@@ -63,21 +82,33 @@ class StellantisVehicleRepository(
     private suspend fun doRefresh(): VehicleSnapshot {
         val session = store.current()
         if (!session.isLoggedIn) throw RefreshError.NotAuthenticated("Pas connecté")
-        val vehicleId = session.vehicleId ?: resolveVehicleId()
+        val vehicleId = session.vehicleId?.takeIf { session.vehicleName != null } ?: resolveVehicle()
         val raw = api.statusJson(vehicleId)
         val now = Instant.now()
         // On valide le mapping AVANT d'écraser le cache : une réponse cassée ne remplace pas une bonne.
         val snapshot = json.decodeFromString<StatusDto>(raw).toSnapshot(now)
         store.saveLastStatus(CachedStatus(raw, now.epochSecond))
+        // Photo : jamais bloquante pour le statut, bornée dans le temps, réessayée au refresh suivant.
+        if (!pictures.file.exists()) {
+            withTimeoutOrNull(PICTURE_TIMEOUT_MS) { pictures.ensure(store.current().vehiclePictureUrl) }
+            pictureVersion.update { it + 1 }
+        }
         return snapshot
     }
 
-    /** Premier véhicule du compte. Suffisant tant qu'il n'y a qu'une e-208. */
-    private suspend fun resolveVehicleId(): String {
-        val id = api.vehicles().firstOrNull()?.id
+    /** Premier véhicule du compte, avec son nom, sa marque et sa photo officielle. */
+    private suspend fun resolveVehicle(): String {
+        val v = api.vehicles().firstOrNull()
             ?: throw RefreshError.Unexpected(IllegalStateException("Aucun véhicule sur ce compte"))
-        store.update { it.copy(vehicleId = id) }
-        return id
+        store.update {
+            it.copy(
+                vehicleId = v.id,
+                vehicleName = v.label.orEmpty(),
+                vehicleBrand = v.brand,
+                vehiclePictureUrl = v.pictures.firstOrNull(),
+            )
+        }
+        return v.id
     }
 
     /** 503/429 : on arme la pause, que tous les appelants (appli, widget, worker) respectent. */
@@ -102,6 +133,7 @@ class StellantisVehicleRepository(
     private companion object {
         /** Plafond absolu d'un refresh complet (token + véhicule + statut). */
         const val TOTAL_TIMEOUT_MS = 25_000L
+        const val PICTURE_TIMEOUT_MS = 8_000L
         val RATE_LIMIT_PAUSE: java.time.Duration = java.time.Duration.ofHours(1)
     }
 }

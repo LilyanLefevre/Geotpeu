@@ -74,6 +74,7 @@ class StellantisAuth(
                 accessToken = token.accessToken,
                 accessExpiresAtEpochSec = Instant.now().epochSecond + token.expiresIn,
                 vehicleId = null,
+                vehicleName = null,
             )
         }
     }

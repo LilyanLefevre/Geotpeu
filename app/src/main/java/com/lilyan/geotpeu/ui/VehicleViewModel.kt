@@ -8,6 +8,7 @@ import com.lilyan.geotpeu.data.Brand
 import com.lilyan.geotpeu.data.StellantisConfig
 import com.lilyan.geotpeu.domain.RefreshError
 import com.lilyan.geotpeu.domain.VehicleCommand
+import com.lilyan.geotpeu.domain.VehicleInfo
 import com.lilyan.geotpeu.domain.VehicleSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,8 +30,11 @@ sealed interface SessionUi {
 data class UiState(
     val session: SessionUi = SessionUi.Loading,
     val snapshot: VehicleSnapshot? = null,
+    val vehicle: VehicleInfo? = null,
     val refreshing: Boolean = false,
     val error: String? = null,
+    /** false pendant une pause anti-blocage : réessayer ne servirait à rien. */
+    val errorRetryable: Boolean = true,
     val controlsReady: Boolean = false,
     val pendingCommand: VehicleCommand? = null,
     val toast: String? = null,
@@ -39,6 +43,7 @@ data class UiState(
 private data class Transient(
     val refreshing: Boolean = false,
     val error: String? = null,
+    val errorRetryable: Boolean = true,
     val pendingCommand: VehicleCommand? = null,
     val toast: String? = null,
 )
@@ -52,12 +57,15 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
         graph.repository.lastKnown,
         graph.control.ready,
         transient,
-    ) { session, snapshot, ready, t ->
+        graph.repository.vehicle,
+    ) { session, snapshot, ready, t, vehicle ->
         UiState(
             session = if (session.isLoggedIn) SessionUi.LoggedIn else SessionUi.LoggedOut(session.config),
             snapshot = snapshot,
+            vehicle = vehicle,
             refreshing = t.refreshing,
             error = t.error,
+            errorRetryable = t.errorRetryable,
             controlsReady = ready,
             pendingCommand = t.pendingCommand,
             toast = t.toast,
@@ -78,8 +86,9 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
         transient.update { it.copy(refreshing = true, error = null) }
         viewModelScope.launch {
             val result = graph.repository.refresh()
+            val e = result.exceptionOrNull()
             transient.update {
-                it.copy(refreshing = false, error = result.exceptionOrNull()?.let(Format::error))
+                it.copy(refreshing = false, error = e?.let(Format::error), errorRetryable = e !is RefreshError.RateLimited)
             }
             if (result.exceptionOrNull() is RefreshError.NotAuthenticated) graph.store.update {
                 it.copy(refreshToken = null, accessToken = null)
@@ -107,8 +116,9 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
     suspend fun startLogin(config: StellantisConfig): Uri = graph.auth.startLogin(config)
 
     /** client_id / client_secret lus dans l'appli MyPeugeot installée. */
-    suspend fun importFromBrandApp(country: String): Result<StellantisConfig> =
-        runCatching { graph.brandApp.read(Brand.Peugeot, country) }
+    /** client_id / client_secret lus dans l'appli officielle de la marque, installée sur le téléphone. */
+    suspend fun importFromBrandApp(brand: Brand, country: String): Result<StellantisConfig> =
+        runCatching { graph.brandApp.read(brand, country) }
 
     fun completeLogin(code: String, state: String?) {
         viewModelScope.launch {
@@ -135,6 +145,7 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
     fun logout() {
         viewModelScope.launch {
             graph.store.clear()
+            graph.pictures.clear()
             transient.value = Transient()
         }
     }

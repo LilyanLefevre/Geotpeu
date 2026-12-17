@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône Geotpeu : citadine à hayon vue de profil (passages de roue découpés) et éclair de charge. Dessin original. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Voiture : ~57 dp de large, centrée, dans la zone sûre de 66 dp. -->
+    <group
+        android:scaleX="0.16"
+        android:scaleY="0.16"
+        android:translateX="21.8"
+        android:translateY="45">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M28 118 L24 86 C23 72 30 62 44 56 L70 34 C78 28 90 26 104 26 L236 26 C256 26 270 32 284 44 L310 66 C342 70 366 78 374 92 C378 100 378 110 374 118 L336 118 A30 30 0 0 0 276 118 L126 118 A30 30 0 0 0 66 118 Z M76 58 L96 38 C100 34 106 32 112 32 L176 32 L176 62 L80 62 Z M188 32 L232 32 C246 32 258 37 268 46 L286 62 L186 62 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M74 116a22 22 0 1 0 44 0a22 22 0 1 0 -44 0z M88 116a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M284 116a22 22 0 1 0 44 0a22 22 0 1 0 -44 0z M298 116a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z" />
+    </group>
+    <!-- Éclair de charge, au-dessus du toit. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M57 24 L48 37 L54 37 L51 46 L61 32 L55 32 Z" />
+</vector>

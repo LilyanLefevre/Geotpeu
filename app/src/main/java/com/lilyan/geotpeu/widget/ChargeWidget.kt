@@ -1,6 +1,13 @@
 package com.lilyan.geotpeu.widget
 
 import android.content.Context
+import androidx.glance.layout.width
+import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.ContentScale
+import androidx.glance.ImageProvider
+import androidx.glance.Image
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -33,7 +40,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.lilyan.geotpeu.data.AppGraph
 import com.lilyan.geotpeu.domain.ChargingStatus
-import com.lilyan.geotpeu.domain.ClimateState
 import com.lilyan.geotpeu.domain.VehicleSnapshot
 import com.lilyan.geotpeu.ui.Format
 import com.lilyan.geotpeu.ui.MainActivity
@@ -45,58 +51,73 @@ class ChargeWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = AppGraph.get(context).repository.lastKnown.first()
+        val graph = AppGraph.get(context)
+        val snapshot = graph.repository.lastKnown.first()
+        val vehicle = graph.repository.vehicle.first()
+        val picture = vehicle?.picturePath?.let { BitmapFactory.decodeFile(it) }
         provideContent {
-            GlanceTheme { Content(snapshot) }
+            GlanceTheme { Content(snapshot, vehicle?.name, picture) }
         }
     }
 
     @Composable
-    private fun Content(s: VehicleSnapshot?) {
+    private fun Content(s: VehicleSnapshot?, name: String?, picture: Bitmap?) {
         val wide = LocalSize.current.width >= WIDE.width
-        val muted = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant)
-        Column(
+        val muted = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant)
+        Row(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
-                .cornerRadius(16.dp)
-                .padding(16.dp)
+                .cornerRadius(24.dp)
+                .padding(horizontal = 16.dp, vertical = if (wide) 12.dp else 8.dp)
                 .clickable(actionStartActivity<MainActivity>()),
             verticalAlignment = Alignment.Vertical.CenterVertically,
         ) {
-            if (s == null) {
-                Text("e-208", style = muted)
-                Text("Ouvre l'appli pour te connecter",
-                    style = TextStyle(fontSize = 15.sp, color = GlanceTheme.colors.onSurface))
-                return@Column
-            }
-            val charge = s.charge
-            Row(verticalAlignment = Alignment.Vertical.Bottom) {
-                Text(
-                    "${charge.soc.value} %",
-                    style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
+            if (wide && picture != null) {
+                Image(
+                    ImageProvider(picture),
+                    contentDescription = name?.let { "Photo de la $it" },
+                    contentScale = ContentScale.Fit,
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                 )
-                Text("  ${Format.km(charge.autonomy.km)}", style = TextStyle(fontSize = 15.sp, color = GlanceTheme.colors.onSurfaceVariant))
+                Spacer(GlanceModifier.width(12.dp))
             }
-            Spacer(GlanceModifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = charge.soc.value / 100f,
-                modifier = GlanceModifier.fillMaxWidth().height(8.dp),
-                color = if (charge.status is ChargingStatus.Charging) GlanceTheme.colors.tertiary
-                else GlanceTheme.colors.primary,
-                backgroundColor = GlanceTheme.colors.surfaceVariant,
-            )
-            Spacer(GlanceModifier.height(8.dp))
-            Text(Format.status(charge, short = !wide), maxLines = 1,
-                style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
-            if (wide) {
-                val extras = listOfNotNull(
-                    if (s.climate == ClimateState.On) "Clim en marche" else null,
-                    s.odometerKm?.let { Format.km(it) },
-                ).joinToString(" · ")
-                if (extras.isNotEmpty()) Text(extras, maxLines = 1, style = muted)
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                if (s == null) {
+                    Text(name ?: "Geotpeu", style = muted)
+                    Text("Ouvre l'appli pour te connecter",
+                        style = TextStyle(fontSize = 15.sp, color = GlanceTheme.colors.onSurface))
+                    return@Column
+                }
+                val charge = s.charge
+                Row(verticalAlignment = Alignment.Vertical.Bottom) {
+                    Text(
+                        "${charge.soc.value}",
+                        style = TextStyle(fontSize = if (wide) 40.sp else 32.sp, fontWeight = FontWeight.Normal, color = GlanceTheme.colors.onSurface),
+                    )
+                    Text(" %", style = TextStyle(fontSize = 18.sp, color = GlanceTheme.colors.onSurfaceVariant))
+                }
+                Text(Format.km(charge.autonomy.km), style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurface))
+                Spacer(GlanceModifier.height(if (wide) 6.dp else 4.dp))
+                LinearProgressIndicator(
+                    progress = charge.soc.value / 100f,
+                    modifier = GlanceModifier.fillMaxWidth().height(6.dp),
+                    color = GlanceTheme.colors.primary,
+                    backgroundColor = GlanceTheme.colors.surfaceVariant,
+                )
+                Spacer(GlanceModifier.height(if (wide) 6.dp else 4.dp))
+                // Au petit format, l'état cède la place : l'heure du relevé doit toujours tenir.
+                if (wide) Text(
+                    Format.status(charge), maxLines = 1,
+                    style = TextStyle(
+                        fontSize = 13.sp,
+                        color = if (charge.status is ChargingStatus.Charging) GlanceTheme.colors.primary
+                        else GlanceTheme.colors.onSurface,
+                    ),
+                )
+                // Heure absolue : le widget n'est redessiné qu'au refresh, un « il y a 2 min » mentirait.
+                Text("relevé ${Format.stamp(charge.readAt)}", maxLines = 1, style = muted)
             }
-            Text(Format.age(charge.readAt), maxLines = 1, style = muted)
         }
     }
 

@@ -28,9 +28,6 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersion
-        // Schéma de la redirect URI OAuth. "mymap" = celui de l'appli MyPeugeot.
-        // Si ton appli dev Stellantis a sa propre redirect URI, change-le ici.
-        manifestPlaceholders["redirectScheme"] = "mymap"
     }
 
     signingConfigs {
@@ -51,6 +48,16 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true // Robolectric rend les écrans Compose pour les captures
+            all {
+                // Les captures de la doc (docs/screenshots) sont réécrites à chaque passage des tests.
+                it.systemProperty("roborazzi.test.record", "true")
+            }
         }
     }
 
@@ -82,6 +89,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.compose.ui:ui-text-google-fonts")
 
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.glance:glance-material3:1.1.1")
@@ -93,4 +101,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

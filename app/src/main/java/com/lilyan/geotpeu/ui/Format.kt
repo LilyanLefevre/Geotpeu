@@ -19,6 +19,20 @@ object Format {
     private val hour = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
     private val km = NumberFormat.getIntegerInstance(Locale.FRANCE)
 
+    fun clock(at: Instant): String = hour.format(at)
+
+    /** « 21:38 », « hier 21:38 » ou « 12/12 21:38 » : ne vieillit pas sur un écran figé (widget). */
+    fun stamp(at: Instant, now: Instant = Instant.now()): String {
+        val zone = ZoneId.systemDefault()
+        val day = at.atZone(zone).toLocalDate()
+        val today = now.atZone(zone).toLocalDate()
+        return when (day) {
+            today -> hour.format(at)
+            today.minusDays(1) -> "hier ${hour.format(at)}"
+            else -> "${DateTimeFormatter.ofPattern("dd/MM").format(day)} ${hour.format(at)}"
+        }
+    }
+
     fun km(value: Int) = "${km.format(value)} km"
 
     fun status(state: ChargeState, short: Boolean = false): String = when (val s = state.status) {
@@ -36,19 +50,20 @@ object Format {
         ChargingStatus.Disconnected -> "Débranchée"
     }
 
-    fun speed(status: ChargingStatus): String? = (status as? ChargingStatus.Charging)?.let { c ->
-        listOfNotNull(
-            when (c.speed) {
-                ChargeSpeed.Slow -> "Charge lente"
-                ChargeSpeed.Quick -> "Charge rapide"
-                ChargeSpeed.Unknown -> null
-            },
+    /** Ligne d'état complète : « En charge lente · fin vers 23:03 · +42 km/h ». */
+    fun statusLine(state: ChargeState): String {
+        val c = state.status as? ChargingStatus.Charging ?: return status(state)
+        val head = when (c.speed) {
+            ChargeSpeed.Slow -> "En charge lente"
+            ChargeSpeed.Quick -> "En charge rapide"
+            ChargeSpeed.Unknown -> "En charge"
+        }
+        return listOfNotNull(
+            head,
+            state.estimatedEnd()?.let { "fin vers ${hour.format(it)}" },
             c.rateKmPerHour?.let { "+$it km/h" },
-        ).joinToString(" · ").ifEmpty { null }
+        ).joinToString(" · ")
     }
-
-    fun remaining(status: ChargingStatus): String? =
-        (status as? ChargingStatus.Charging)?.remaining?.let(::duration)
 
     fun duration(d: Duration): String {
         val h = d.toHours()

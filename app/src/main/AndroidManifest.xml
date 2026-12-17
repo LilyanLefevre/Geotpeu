@@ -3,13 +3,18 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Android 11+ : rendre MyPeugeot visible pour y lire client_id / client_secret. -->
+    <!-- Android 11+ : rendre les applis officielles visibles pour y lire client_id / client_secret. -->
     <queries>
         <package android:name="com.psa.mym.mypeugeot" />
+        <package android:name="com.psa.mym.mycitroen" />
+        <package android:name="com.psa.mym.myds" />
+        <package android:name="com.psa.mym.myopel" />
     </queries>
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
@@ -22,14 +27,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Retour du login OAuth : mymap://oauth2redirect/<pays>?code=... -->
+            <!-- Retour du login OAuth : <schéma de la marque>://oauth2redirect/<pays>?code=... (voir Brand) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="oauth2redirect"
-                    android:scheme="${redirectScheme}" />
+                <data android:host="oauth2redirect" />
+                <data android:scheme="mymap" />
+                <data android:scheme="mymacsdk" />
+                <data android:scheme="mymdssdk" />
+                <data android:scheme="mymopsdk" />
             </intent-filter>
         </activity>
 

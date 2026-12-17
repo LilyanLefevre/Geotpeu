@@ -1,38 +1,93 @@
 # Geotpeu
 
-Widget Android qui affiche l'état de charge d'une Peugeot e-208 via l'API Stellantis Connected Car v4.
+[![CI](https://github.com/LilyanLefevre/Geotpeu/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/LilyanLefevre/Geotpeu/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/LilyanLefevre/Geotpeu?sort=semver)](https://github.com/LilyanLefevre/Geotpeu/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 
-## Archi
+**A fast, reliable, unofficial Android app for Stellantis electric cars (Peugeot, Citroën, DS, Opel).** Your car's charge, range, charging end time, locks and more, shown instantly from cache with how old the data is. It is built because the official app loads forever.
 
+<p align="center">
+  <img src="docs/screenshots/dashboard-light.png" width="240" alt="Dashboard, light theme: the car, 64 % charge, 231 km range, charging state and end time, command buttons">
+  <img src="docs/screenshots/dashboard-details.png" width="240" alt="Dashboard with the sheet expanded: climate, 12 V battery, battery health, temperature, mileage, position">
+  <img src="docs/screenshots/dashboard-dark.png" width="240" alt="Dashboard, dark theme">
+</p>
+
+<sub>Screenshots are rendered from the real screens with demo data (see <a href="app/src/test/java/com/lilyan/geotpeu/ui/ScreenshotTest.kt">ScreenshotTest</a>). In the app, the drawn silhouette is replaced by the official render of your exact car.</sub>
+
+> [!NOTE]
+> Geotpeu is an independent project. It is not affiliated with, endorsed by or supported by Stellantis or any of its brands. It uses the same private API as the official apps, which may change at any time.
+
+## Features
+
+**Everything the API knows about your car**
+- Charge level and range, with a charge bar.
+- Charging state: plugged, charging (slow or quick, km/h gained, **estimated end time**), finished, failure.
+- Lock state and open doors or trunk, highlighted when something is open.
+- Climate, 12 V battery level, battery health (SoH, when the car provides it), outside temperature, moving or parked, mileage, position (opens in your maps app).
+- The official picture of **your** car (exact model and colour), cut out from its studio background.
+
+**Reliability first**
+- The last known state appears **immediately** from an encrypted cache.
+- Every network call is bounded: a refresh can never take more than 25 s.
+- Clear error messages with a **Retry** button: offline, timeout, session expired, server error.
+- The **age of the data** is always visible: when the car reported and when the app fetched.
+- Rate-limit aware: when Stellantis throttles the account (HTTP 503), the app pauses for one hour instead of making it worse.
+
+**Android, properly**
+- Material 3 with **Material You** dynamic colours, light and dark following the system.
+- Home-screen widget (Glance), refreshed every 15 minutes.
+- Adaptive icon, including a themed (monochrome) icon on Android 13+.
+
+**Coming next:** remote commands (climate, start/stop charge, charge limit, lock/unlock, horn, lights, wake-up). The buttons are already in place and disabled until the one-time SMS activation is implemented.
+
+## Install
+
+1. Download `geotpeu-vX.Y.Z.apk` from the [latest release](https://github.com/LilyanLefevre/Geotpeu/releases/latest). Each release is signed and comes with its SHA-256.
+2. Open it on your phone and allow installation from your browser or file manager.
+3. Keep the official app of your brand (MyPeugeot, MyCitroën, MyDS or MyOpel) installed: Geotpeu reads its app credentials from it.
+
+Development builds from every commit are available as the `geotpeu-debug-apk` artifact of the [CI runs](https://github.com/LilyanLefevre/Geotpeu/actions/workflows/build.yml).
+
+## First launch
+
+<img src="docs/screenshots/login-light.png" width="200" align="right" alt="Login screen: brand, country, read credentials from MyPeugeot, sign in with Peugeot">
+
+1. Pick your **brand** and **country**.
+2. Tap **Lire depuis MyPeugeot** (or your brand's app). Geotpeu reads the *app's* OAuth credentials (`client_id` / `client_secret`, not yours) from the installed official app and stores them encrypted. You can also enter them by hand.
+3. Tap **Se connecter**: your brand's login page opens in the browser. Use your usual email and password.
+4. Back in the app (if Android asks which app should open the link, choose Geotpeu), your car appears.
+5. Optionally add the widget to your home screen.
+
+<br clear="right">
+
+## How it works
+
+| | |
+|---|---|
+| [Architecture](docs/architecture.md) | Layers, refresh guarantees, login flow, state model, tests (with diagrams) |
+| [Stellantis API notes](docs/stellantis-api.md) | Endpoints, OAuth + PKCE, where the app credentials come from, the two payload formats and their pitfalls, rate limiting |
+| [Design direction](docs/design-direction.md) | The binding design contract: why the car owns the screen, and the rules every screen follows |
+| [PRODUCT.md](PRODUCT.md) / [DESIGN.md](DESIGN.md) | Product truth and the design system as built |
+
+**Stack:** Kotlin 2.1, Jetpack Compose (Material 3), Glance, WorkManager, DataStore + Android Keystore (AES-GCM), OkHttp, kotlinx.serialization. minSdk 26, targetSdk 35. No DI framework: one hand-written `AppGraph`.
+
+## Build
+
+```bash
+./gradlew assembleDebug lintDebug testDebugUnitTest
 ```
-domain/   ChargeState, ChargingStatus, VehicleRepository   ← aucune dépendance Android
-data/     StellantisAuth (OAuth2 + PKCE), ConnectedCarApi, SessionStore (chiffré Keystore), mapper
-widget/   ChargeWidget (Glance), RefreshWorker (WorkManager, 15 min)
-ui/       MainActivity : login + état courant
-```
 
-Le widget ne connaît que `ChargeState`. Pour passer par un relais maison un jour, il suffit d'une autre implémentation de `VehicleRepository`.
+JDK 17 and the Android SDK are required, and the Gradle wrapper is committed. `testDebugUnitTest` runs the mapper, credential and picture tests, plus the screenshot tests that regenerate `docs/screenshots`.
 
-## Premier lancement
+**CI** ([build.yml](.github/workflows/build.yml)) runs lint, the unit tests (results published as a JUnit report on each run) and builds a debug APK on every push and pull request. **Releases** ([release.yml](.github/workflows/release.yml)) are built from a `vX.Y.Z` tag: tests, then an R8-minified release APK signed with a key kept out of the repository, then signature verification and a GitHub Release.
 
-1. Installe l'APK (onglet **Actions** du dépôt → dernier build → artifact `geotpeu-debug-apk`).
-2. Dans l'appli, **Récupérer depuis MyPeugeot** lit `client_id` / `client_secret` dans l'appli MyPeugeot installée (fichier `res/raw-<langue>-r<PAYS>/parameters.json` de l'APK, comme psa_car_controller). Sinon, saisis-les à la main. Ils sont stockés chiffrés (Android Keystore) et jamais dans le code.
-3. **Ouvrir la page de connexion** → login MyPeugeot.
-4. La redirection `mymap://oauth2redirect/fr?code=…` revient dans l'appli. Si l'appli MyPeugeot est installée, Android peut te demander laquelle ouvrir : choisis Geotpeu.
-   Si rien ne revient, récupère `code=` dans l'URL (outils dev du navigateur) et colle-le dans le champ prévu.
-5. Ajoute le widget sur l'écran d'accueil. Un tap dessus relance une actualisation.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
 
-## Build local
+## Credits
 
-```
-./gradlew assembleDebug testDebugUnitTest   # JDK 17, local.properties avec sdk.dir
-./gradlew installDebug                       # sur le téléphone branché (adb)
-```
+The API knowledge comes from [flobz/psa_car_controller](https://github.com/flobz/psa_car_controller) and [andreadegiovine/homeassistant-stellantis-vehicles](https://github.com/andreadegiovine/homeassistant-stellantis-vehicles). Thank you.
 
-Une APK de la CI et une build locale n'ont pas la même clé de debug : passer de l'une à l'autre impose de désinstaller.
+## License
 
-## Notes
-
-- Endpoints : IDP `idpcvs.peugeot.com/am/oauth2/{authorize,access_token}`, API `api.groupe-psa.com/connectedcar/v4/user/vehicles/{id}/status` avec `client_id` en query et le header `x-introspect-realm: clientsB2CPeugeot`. Repris de [psa_car_controller](https://github.com/flobz/psa_car_controller).
-- Le schéma de redirection est dans `app/build.gradle.kts` (`redirectScheme`). Si ton appli dev a sa propre redirect URI, change-le là et dans `Brand`.
-- La donnée affichée a l'âge de la dernière remontée de la voiture (`updatedAt`), pas de l'appel API.
+[MIT](LICENSE)

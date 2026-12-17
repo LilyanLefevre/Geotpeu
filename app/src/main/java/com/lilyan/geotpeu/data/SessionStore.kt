@@ -23,6 +23,9 @@ data class Session(
     val accessToken: String? = null,
     val accessExpiresAtEpochSec: Long = 0,
     val vehicleId: String? = null,
+    val vehicleName: String? = null,
+    val vehicleBrand: String? = null,
+    val vehiclePictureUrl: String? = null,
     /** Pause après un 503/429 : aucun appel API avant cette date. */
     val pausedUntilEpochSec: Long = 0,
 ) {

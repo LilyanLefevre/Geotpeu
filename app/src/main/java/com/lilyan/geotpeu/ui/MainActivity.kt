@@ -2,17 +2,17 @@ package com.lilyan.geotpeu.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +26,7 @@ import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
 
     private val vm: VehicleViewModel by viewModels {
@@ -48,13 +49,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             GeotpeuTheme {
                 val state by vm.state.collectAsStateWithLifecycle()
-                LaunchedEffect(state.toast) {
-                    state.toast?.let {
-                        Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
-                        vm.toastShown()
-                    }
-                }
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.safeDrawingPadding()) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) { Box(Modifier.statusBarsPadding().displayCutoutPadding()) {
                     when (val session = state.session) {
                         SessionUi.Loading -> Unit
                         is SessionUi.LoggedOut -> LoginScreen(
@@ -74,6 +69,7 @@ class MainActivity : ComponentActivity() {
                             onRefresh = vm::refresh,
                             onCommand = vm::send,
                             onLogout = vm::logout,
+                            onMessageShown = vm::toastShown,
                         )
                     }
                 } }

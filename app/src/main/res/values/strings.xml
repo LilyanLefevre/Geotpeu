@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Geotpeu</string>
-    <string name="widget_description">État de charge de la e-208</string>
+    <string name="widget_description">Charge et autonomie de ta voiture</string>
 </resources>

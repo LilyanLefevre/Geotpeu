@@ -6,6 +6,9 @@ interface VehicleRepository {
     /** Dernier état connu, en cache local. Ne fait aucun appel réseau, répond tout de suite. */
     val lastKnown: Flow<VehicleSnapshot?>
 
+    /** Nom, marque et photo du véhicule. Null avant le premier refresh réussi. */
+    val vehicle: Flow<VehicleInfo?>
+
     /**
      * Interroge la voiture et met le cache à jour.
      * Borné dans le temps : se termine toujours, en succès ou en [RefreshError].

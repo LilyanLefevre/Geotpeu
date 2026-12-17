@@ -21,7 +21,14 @@ data class VehiclesDto(@SerialName("_embedded") val embedded: Embedded? = null) 
 }
 
 @Serializable
-data class VehicleDto(val id: String, val vin: String? = null)
+data class VehicleDto(
+    val id: String,
+    val vin: String? = null,
+    val label: String? = null,
+    val brand: String? = null,
+    /** Rendus officiels du véhicule exact (modèle, couleur), le premier sert de photo. */
+    val pictures: List<String> = emptyList(),
+)
 
 @Serializable
 data class StatusDto(

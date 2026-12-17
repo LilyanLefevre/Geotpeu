@@ -20,6 +20,14 @@ data class VehicleSnapshot(
     val fetchedAt: Instant,
 )
 
+/** Identité du véhicule, stable entre deux refresh. */
+data class VehicleInfo(
+    val name: String,
+    val brand: String,
+    /** Photo officielle déjà détourée, en cache local. Null tant qu'elle n'est pas téléchargée. */
+    val picturePath: String?,
+)
+
 data class GeoPoint(val lat: Double, val lon: Double)
 
 data class Opening(val name: String, val open: Boolean)

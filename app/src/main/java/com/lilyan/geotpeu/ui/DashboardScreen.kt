@@ -3,25 +3,21 @@ package com.lilyan.geotpeu.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,33 +27,75 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Battery5Bar
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +108,10 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 
+/**
+ * Écran principal : la voiture occupe l'écran, tout le reste vit dans un panneau qui remonte.
+ * Le panneau entrouvert montre l'essentiel ; ouvert, les détails. La voiture rétrécit sans disparaître.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
@@ -78,206 +120,325 @@ fun DashboardScreen(
     onCommand: (VehicleCommand) -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onMessageShown: () -> Unit = {},
+    initialSheet: SheetValue = SheetValue.PartiallyExpanded,
 ) {
-    PullToRefreshBox(
-        isRefreshing = state.refreshing,
-        onRefresh = onRefresh,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            TopBar(state, onRefresh)
-            AnimatedVisibility(state.error != null) {
-                ErrorBanner(state.error.orEmpty(), onRefresh)
-            }
-            val s = state.snapshot
-            if (s == null) {
-                EmptyState(state.refreshing)
-            } else {
-                Hero(s)
-                ChargeDetails(s)
-                Controls(s, state.controlsReady, state.pendingCommand, onCommand)
-                InfoGrid(s)
-                Footer(s, onLogout)
-            }
+    // L'âge affiché (« il y a 3 min ») avance tout seul, même sans nouvelle donnée.
+    val now by produceState(Instant.now()) {
+        while (true) {
+            delay(60_000)
+            value = Instant.now()
         }
     }
-}
-
-@Composable
-private fun TopBar(state: UiState, onRefresh: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("e-208", style = MaterialTheme.typography.titleLarge)
-            val s = state.snapshot
-            if (s != null) {
-                val stale = Duration.between(s.charge.readAt, Instant.now()) > Duration.ofHours(1)
-                Text(
-                    "Mis à jour ${Format.age(s.charge.readAt)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (stale) Palette.Warning else Palette.Muted,
-                )
-            }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(state.toast) {
+        state.toast?.let {
+            snackbar.showSnackbar(it)
+            onMessageShown()
         }
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (state.refreshing) {
-                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Palette.Text)
-            } else {
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = Palette.Text)
+    }
+    val sheetState = rememberStandardBottomSheetState(initialValue = initialSheet, skipHiddenState = true)
+    val scaffold = rememberBottomSheetScaffoldState(sheetState)
+    val density = LocalDensity.current
+    var peekPx by remember { mutableIntStateOf(0) }
+    var headerPx by remember { mutableIntStateOf(0) }
+    val name = state.vehicle?.name ?: "Ma voiture"
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val screen = maxHeight
+        val screenPx = constraints.maxHeight.toFloat()
+        // L'essentiel, mais jamais au point de cacher l'en-tête et la voiture (grandes polices).
+        val peek = minOf(
+            if (peekPx == 0) 340.dp else with(density) { peekPx.toDp() } + HANDLE_HEIGHT,
+            screen * 0.6f,
+        )
+        BottomSheetScaffold(
+            scaffoldState = scaffold,
+            snackbarHost = { SnackbarHost(snackbar) },
+            sheetPeekHeight = peek,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            sheetContainerColor = MaterialTheme.colorScheme.sheet,
+            sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            sheetShadowElevation = 2.dp,
+            sheetDragHandle = { DragHandle() },
+            sheetContent = {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        // La voiture garde toujours au moins 22 % de l'écran au-dessus du panneau.
+                        .heightIn(max = screen * 0.78f - HANDLE_HEIGHT)
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding(),
+                ) {
+                    Column(Modifier.onSizeChanged { peekPx = it.height }) {
+                        Essentials(state, onRefresh, onCommand)
+                    }
+                    state.snapshot?.let { Details(it) }
+                    Footer(state.snapshot, now, onLogout)
+                }
+            },
+        ) {
+            PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.onSizeChanged { headerPx = it.height }) {
+                        Header(state, name, now, onRefresh)
+                        AnimatedVisibility(state.error != null) {
+                            ErrorBanner(state.error.orEmpty(), state.errorRetryable, onRefresh)
+                        }
+                    }
+                    // La scène occupe exactement l'espace entre l'en-tête et le haut du panneau :
+                    // quand on remonte le panneau, la voiture rétrécit au lieu d'être recouverte.
+                    CarStage(
+                        picturePath = state.vehicle?.picturePath,
+                        name = name,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clipToBounds()
+                            .layout { measurable, constraints ->
+                                // Au repos, le haut du panneau est connu (écran − peek) ; pendant un geste,
+                                // on suit l'offset réel. Le plus petit des deux garantit que la voiture tient.
+                                val rest = screenPx - peek.toPx()
+                                val sheetTop = runCatching { sheetState.requireOffset() }.getOrDefault(rest)
+                                    .let { if (sheetState.currentValue == SheetValue.PartiallyExpanded) minOf(it, rest) else it }
+                                val h = (sheetTop - headerPx).toInt().coerceAtLeast(0)
+                                val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                                layout(p.width, h) { p.place(0, 0) }
+                            },
+                    )
                 }
             }
         }
     }
 }
 
+private val HANDLE_HEIGHT = 28.dp
+
 @Composable
-private fun ErrorBanner(message: String, onRetry: () -> Unit) {
+private fun DragHandle() {
+    Box(Modifier.fillMaxWidth().height(HANDLE_HEIGHT), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(width = 32.dp, height = 4.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+                .semantics { contentDescription = "Tirer pour voir les détails" },
+        )
+    }
+}
+
+@Composable
+private fun Header(state: UiState, name: String, now: Instant, onRefresh: () -> Unit) {
+    val s = state.snapshot
+    val stale = s != null && Duration.between(s.charge.readAt, now) > STALE
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Palette.Error.copy(alpha = 0.15f))
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(start = 64.dp, end = 8.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
-        TextButton(onClick = onRetry) { Text("Réessayer", color = Palette.Error) }
-    }
-}
-
-@Composable
-private fun EmptyState(loading: Boolean) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 300.dp), contentAlignment = Alignment.Center) {
-        if (loading) CircularProgressIndicator(color = Palette.Text)
-        else Text("Tire vers le bas pour charger les données", color = Palette.Muted)
-    }
-}
-
-@Composable
-private fun Hero(s: VehicleSnapshot) {
-    val charging = s.charge.status is ChargingStatus.Charging
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("${s.charge.soc.value}", style = MaterialTheme.typography.displayLarge)
-            Text("%", fontSize = 32.sp, color = Palette.Muted, modifier = Modifier.padding(bottom = 18.dp, start = 4.dp))
-        }
-        Text(
-            Format.km(s.charge.autonomy.km) + " d'autonomie",
-            style = MaterialTheme.typography.titleMedium,
-            color = Palette.Muted,
-        )
-        Spacer(Modifier.height(20.dp))
-        BatteryBar(s.charge.soc.value / 100f, charging)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            Format.status(s.charge),
-            style = MaterialTheme.typography.titleMedium,
-            color = if (charging) Palette.Charging else Palette.Text,
-        )
-    }
-}
-
-@Composable
-private fun BatteryBar(level: Float, charging: Boolean) {
-    val animated by animateFloatAsState(level.coerceIn(0f, 1f), tween(700), label = "level")
-    val sheen by rememberInfiniteTransition(label = "sheen").animateFloat(
-        initialValue = -0.3f, targetValue = 1.3f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
-        label = "sheenPos",
-    )
-    val fill = when {
-        charging -> Palette.Charging
-        level <= 0.15f -> Palette.Error
-        level <= 0.25f -> Palette.Warning
-        else -> Palette.Accent
-    }
-    val track = Palette.Track
-    val marker = Palette.Background
-    Canvas(Modifier.fillMaxWidth().height(28.dp)) {
-        val r = CornerRadius(size.height / 2)
-        drawRoundRect(track, cornerRadius = r)
-        val w = size.width * animated
-        if (w > 0f) {
-            drawRoundRect(fill, size = Size(w, size.height), cornerRadius = r)
-            if (charging) {
-                val x = size.width * sheen
-                drawRoundRect(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
-                        startX = x - 80f, endX = x + 80f,
-                    ),
-                    size = Size(w, size.height),
-                    cornerRadius = r,
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                name,
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (stale) {
+                    Icon(Icons.Outlined.Schedule, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    listOfNotNull(
+                        state.vehicle?.brand,
+                        s?.let { "relevé ${Format.age(it.charge.readAt, now)}" },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (stale) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        // Repère 80 %, la limite conseillée au quotidien.
-        val m = size.width * 0.8f
-        drawLine(marker.copy(alpha = 0.6f), Offset(m, 4f), Offset(m, size.height - 4f), strokeWidth = 3f)
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (state.refreshing) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            } else {
+                IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser") }
+            }
+        }
     }
 }
 
 @Composable
-private fun ChargeDetails(s: VehicleSnapshot) {
-    val status = s.charge.status
-    if (status !is ChargingStatus.Charging) return
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Format.remaining(status)?.let { StatCard("Temps restant", it, Modifier.weight(1f)) }
-        Format.speed(status)?.let { StatCard("Vitesse", it, Modifier.weight(1f)) }
+private fun ErrorBanner(message: String, retryable: Boolean, onRetry: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(message, Modifier.weight(1f).padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
+            if (retryable) TextButton(onClick = onRetry) { Text("Réessayer") }
+        }
+    }
+}
+
+/** Partie visible du panneau entrouvert : charge, état, commandes, verrous. */
+@Composable
+private fun Essentials(state: UiState, onRefresh: () -> Unit, onCommand: (VehicleCommand) -> Unit) {
+    val s = state.snapshot
+    Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 20.dp)) {
+        if (s == null) {
+            EmptyEssentials(state.refreshing, onRefresh)
+        } else {
+            Charge(s)
+        }
+        Spacer(Modifier.height(20.dp))
+        Commands(s, state.controlsReady, state.pendingCommand, onCommand)
+        if (s != null) {
+            Spacer(Modifier.height(16.dp))
+            LockLine(s)
+        }
     }
 }
 
 @Composable
-private fun Controls(
-    s: VehicleSnapshot,
+private fun EmptyEssentials(loading: Boolean, onRefresh: () -> Unit) {
+    if (loading) {
+        Text("Récupération de l'état de la voiture…", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(12.dp))
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else {
+        Text("Pas encore de données", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "La voiture n'a encore rien remonté à l'appli.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onRefresh) { Text("Actualiser") }
+    }
+}
+
+@Composable
+private fun Charge(s: VehicleSnapshot) {
+    val c = s.charge
+    val charging = c.status is ChargingStatus.Charging
+    val level = c.soc.value
+    val big = LocalDensity.current.fontScale >= LARGE_FONT
+    val percent: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("$level", style = MaterialTheme.typography.displayLarge)
+            Text(
+                "%",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp, bottom = 10.dp),
+            )
+        }
+    }
+    val range: @Composable (Alignment.Horizontal) -> Unit = { align ->
+        Column(horizontalAlignment = align, modifier = Modifier.padding(bottom = 8.dp)) {
+            Text(Format.km(c.autonomy.km), style = MaterialTheme.typography.titleLarge)
+            Text("d'autonomie", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (big) {
+        Column(Modifier.semantics(mergeDescendants = true) {}) { percent(); range(Alignment.Start) }
+    } else {
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+            percent()
+            Spacer(Modifier.weight(1f))
+            range(Alignment.End)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    LinearProgressIndicator(
+        progress = { level / 100f },
+        modifier = Modifier.fillMaxWidth().height(8.dp),
+        color = when {
+            level <= 15 && !charging -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.primary
+        },
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+    )
+    Spacer(Modifier.height(10.dp))
+    val status = c.status
+    Text(
+        Format.statusLine(c),
+        style = MaterialTheme.typography.titleSmall,
+        color = when (status) {
+            is ChargingStatus.Charging -> MaterialTheme.colorScheme.primary
+            ChargingStatus.Failure -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Commands(
+    s: VehicleSnapshot?,
     ready: Boolean,
     pending: VehicleCommand?,
     onCommand: (VehicleCommand) -> Unit,
 ) {
-    val climateOn = s.climate == ClimateState.On
-    val charging = s.charge.status is ChargingStatus.Charging
-    val locked = s.lock == LockState.Locked
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ControlButton(Icons.Outlined.AcUnit, if (climateOn) "Clim off" else "Clim",
-                active = climateOn, enabled = ready, pending = pending is VehicleCommand.StartClimate || pending is VehicleCommand.StopClimate,
-            ) { onCommand(if (climateOn) VehicleCommand.StopClimate else VehicleCommand.StartClimate) }
-            ControlButton(Icons.Outlined.Bolt, if (charging) "Stop charge" else "Charger",
-                active = charging, enabled = ready, pending = pending is VehicleCommand.StartCharge || pending is VehicleCommand.StopCharge,
-            ) { onCommand(if (charging) VehicleCommand.StopCharge else VehicleCommand.StartCharge) }
-            ControlButton(if (locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen, if (locked) "Ouvrir" else "Verrouiller",
-                active = locked, enabled = ready, pending = pending is VehicleCommand.Lock || pending is VehicleCommand.Unlock,
-            ) { onCommand(if (locked) VehicleCommand.Unlock else VehicleCommand.Lock) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ControlButton(Icons.Outlined.Campaign, "Klaxon", false, ready, pending is VehicleCommand.Horn) {
-                onCommand(VehicleCommand.Horn)
+    val climateOn = s?.climate == ClimateState.On
+    val charging = s?.charge?.status is ChargingStatus.Charging
+    val locked = s?.lock == LockState.Locked
+    var more by remember { mutableStateOf(false) }
+    // Avec une très grande police, deux commandes par ligne plutôt que des libellés coupés.
+    val big = LocalDensity.current.fontScale >= LARGE_FONT
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = if (big) 2 else 4,
+    ) {
+        CommandButton(Icons.Outlined.AcUnit, if (climateOn) "Arrêter clim" else "Clim", climateOn, ready,
+            pending is VehicleCommand.StartClimate || pending is VehicleCommand.StopClimate,
+        ) { onCommand(if (climateOn) VehicleCommand.StopClimate else VehicleCommand.StartClimate) }
+        CommandButton(Icons.Outlined.Bolt, if (charging) "Arrêter charge" else "Charger", charging, ready,
+            pending is VehicleCommand.StartCharge || pending is VehicleCommand.StopCharge,
+        ) { onCommand(if (charging) VehicleCommand.StopCharge else VehicleCommand.StartCharge) }
+        CommandButton(if (locked) Icons.Outlined.LockOpen else Icons.Outlined.Lock, if (locked) "Ouvrir" else "Verrouiller",
+            false, ready, pending is VehicleCommand.Lock || pending is VehicleCommand.Unlock,
+        ) { onCommand(if (locked) VehicleCommand.Unlock else VehicleCommand.Lock) }
+        Box {
+            CommandButton(Icons.Outlined.MoreHoriz, "Plus", false, enabled = true, pending = false) { more = true }
+            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                listOf(
+                    Triple(Icons.Outlined.Campaign, "Klaxonner", VehicleCommand.Horn),
+                    Triple(Icons.Outlined.Lightbulb, "Appel de phares", VehicleCommand.Lights),
+                    Triple(Icons.Outlined.WifiTethering, "Réveiller la voiture", VehicleCommand.WakeUp),
+                    Triple(Icons.Outlined.Tune, "Limite de charge à 80 %", VehicleCommand.ChargeLimit(80)),
+                ).forEach { (icon, label, cmd) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        leadingIcon = { Icon(icon, null) },
+                        enabled = ready,
+                        onClick = { more = false; onCommand(cmd) },
+                    )
+                }
             }
-            ControlButton(Icons.Outlined.Lightbulb, "Phares", false, ready, pending is VehicleCommand.Lights) {
-                onCommand(VehicleCommand.Lights)
-            }
-            ControlButton(Icons.Outlined.WifiTethering, "Réveiller", false, ready, pending is VehicleCommand.WakeUp) {
-                onCommand(VehicleCommand.WakeUp)
-            }
         }
-        if (!ready) {
-            Text(
-                "Commandes à distance pas encore activées (prochaine étape : MQTT + code SMS + PIN).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.Muted,
-            )
-        }
+    }
+    if (!ready) {
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Commandes à distance pas encore disponibles : leur activation par SMS arrive dans une prochaine version.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun ControlButton(
+private fun CommandButton(
     icon: ImageVector,
     label: String,
     active: Boolean,
@@ -285,83 +446,118 @@ private fun ControlButton(
     pending: Boolean,
     onClick: () -> Unit,
 ) {
-    val alpha = if (enabled) 1f else 0.35f
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {
-        Box(
-            Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(if (active) Palette.Accent.copy(alpha = alpha) else Palette.Card)
-                .clickable(enabled = enabled && !pending, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (pending) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = Palette.Text)
-            else Icon(
-                icon,
-                contentDescription = label,
-                tint = (if (active) Palette.OnAccent else Palette.Text).copy(alpha = alpha),
-                modifier = Modifier.size(28.dp),
+    val big = LocalDensity.current.fontScale >= LARGE_FONT
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(if (big) 150.dp else 80.dp)) {
+        val content: @Composable () -> Unit = {
+            if (pending) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            else Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp))
+        }
+        val m = Modifier.size(56.dp)
+        if (active) FilledIconButton(onClick, m, enabled = enabled && !pending, shape = CircleShape) { content() }
+        else FilledTonalIconButton(
+            onClick, m, enabled = enabled && !pending, shape = CircleShape,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                // Un cran au-dessus du panneau, en clair comme en sombre.
+                containerColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) MaterialTheme.colorScheme.surfaceContainerHighest
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) { content() }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.6f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Verrous et ouvrants : en rouge avec icône quand quelque chose est ouvert, jamais par la couleur seule. */
+@Composable
+private fun LockLine(s: VehicleSnapshot) {
+    val open = s.openings.filter { it.open }.map { it.name.lowercase(Locale.FRANCE) }
+    val alert = s.lock == LockState.Unlocked || open.isNotEmpty()
+    val text = listOfNotNull(
+        Format.lock(s.lock).takeIf { s.lock != LockState.Unknown },
+        if (open.isEmpty()) "tout est fermé".takeIf { s.openings.isNotEmpty() } else "ouvert : ${open.joinToString()}",
+    ).joinToString(" · ").ifEmpty { "Verrouillage inconnu" }
+    val color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (alert) Icons.Outlined.LockOpen else Icons.Outlined.Lock, null, Modifier.size(18.dp), tint = color)
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = color, fontWeight = if (alert) FontWeight.Medium else null)
+    }
+}
+
+/** Panneau ouvert : chaque mesure une seule fois, en liste Material. */
+@Composable
+private fun Details(s: VehicleSnapshot) {
+    val context = LocalContext.current
+    HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    Text(
+        "Détails",
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+    )
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    fun fmt(pattern: String, v: Double) = String.format(Locale.FRANCE, pattern, v)
+    val rows = listOf(
+        Triple(Icons.Outlined.AcUnit, "Climatisation", Format.climate(s.climate)),
+        Triple(Icons.Outlined.Battery5Bar, "Batterie 12 V", s.aux12VLevel?.let { "${it.value} %" } ?: "—"),
+        Triple(Icons.Outlined.FavoriteBorder, "Santé de la batterie", s.sohPercent?.let { fmt("%.1f %%", it) } ?: "Non fournie"),
+        Triple(Icons.Outlined.Thermostat, "Température extérieure", s.outsideTempC?.let { fmt("%.0f °C", it) } ?: "—"),
+        Triple(Icons.Outlined.DirectionsCar, "État", when (s.moving) { true -> "En mouvement"; false -> "À l'arrêt"; null -> "—" }),
+        Triple(Icons.Outlined.Speed, "Kilométrage", s.odometerKm?.let(Format::km) ?: "—"),
+    )
+    rows.forEach { (icon, label, value) ->
+        ListItem(
+            headlineContent = { Text(label) },
+            leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = { Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) },
+            colors = colors,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+    }
+    s.position?.let { p ->
+        ListItem(
+            headlineContent = { Text("Position") },
+            supportingContent = { Text("Ouvrir dans une appli de cartes") },
+            leadingContent = { Icon(Icons.Outlined.Place, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            colors = colors,
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClickLabel = "Ouvrir la position dans une appli de cartes") {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}")))
+                },
+        )
+    }
+}
+
+@Composable
+private fun Footer(s: VehicleSnapshot?, now: Instant, onLogout: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (s != null) {
+            Text(
+                "Données de la voiture : ${Format.stamp(s.charge.readAt, now)} (${Format.age(s.charge.readAt, now)})\n" +
+                    "Reçues par l'appli : ${Format.stamp(s.fetchedAt, now)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp,
             )
         }
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.Muted.copy(alpha = alpha),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TextButton(onClick = onLogout) { Text("Se déconnecter") }
     }
 }
 
-@Composable
-private fun InfoGrid(s: VehicleSnapshot) {
-    val context = LocalContext.current
-    val openings = s.openings.filter { it.open }
-    val tiles = listOf(
-        "Kilométrage" to (s.odometerKm?.let(Format::km) ?: "—"),
-        "Santé batterie (SoH)" to (s.sohPercent?.let { String.format(Locale.FRANCE, "%.1f %%", it) } ?: "Non fourni"),
-        "Climatisation" to Format.climate(s.climate),
-        "Verrouillage" to Format.lock(s.lock),
-        "Ouvrants" to if (openings.isEmpty()) "Tout fermé" else openings.joinToString { it.name },
-        "Batterie 12 V" to (s.aux12VLevel?.let { "${it.value} %" } ?: "—"),
-        "Extérieur" to (s.outsideTempC?.let { String.format(Locale.FRANCE, "%.0f °C", it) } ?: "—"),
-        "En mouvement" to when (s.moving) { true -> "Oui"; false -> "Non"; null -> "—" },
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { (label, value) -> StatCard(label, value, Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        s.position?.let { p ->
-            StatCard("Position", "Ouvrir dans Maps", Modifier.fillMaxWidth().clickable {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(e-208)")))
-            })
-        }
-    }
-}
+private val STALE: Duration = Duration.ofHours(1)
 
-@Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Palette.Card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.Muted, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 2,
-            overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun Footer(s: VehicleSnapshot, onLogout: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            "Donnée voiture ${Format.age(s.charge.readAt)} · reçue ${Format.age(s.fetchedAt)}",
-            style = MaterialTheme.typography.labelMedium,
-            color = Palette.Muted,
-        )
-        TextButton(onClick = onLogout) { Text("Se déconnecter", color = Palette.Muted) }
-    }
-}
+/** Échelle de police à partir de laquelle la mise en page passe en mode « grande police ». */
+private const val LARGE_FONT = 1.5f
