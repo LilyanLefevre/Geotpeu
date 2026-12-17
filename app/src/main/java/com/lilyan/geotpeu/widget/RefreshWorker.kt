@@ -24,6 +24,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         return when {
             error == null -> Result.success()
             error is RefreshError.NotAuthenticated -> Result.failure() // inutile de réessayer
+            error is RefreshError.RateLimited -> Result.success() // surtout ne pas insister
             runAttemptCount >= 2 -> Result.success() // le prochain cycle périodique prendra le relais
             else -> Result.retry()
         }

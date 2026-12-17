@@ -89,6 +89,10 @@ object Format {
         is RefreshError.Offline -> "Pas de connexion. Les données affichées sont celles en cache."
         is RefreshError.Timeout -> "Stellantis ne répond pas. Réessaie dans un instant."
         is RefreshError.NotAuthenticated -> "Session expirée. Reconnecte-toi."
+        is RefreshError.RateLimited ->
+            "Stellantis limite ton compte (trop d'appels). Pause jusqu'à ${
+                java.time.format.DateTimeFormatter.ofPattern("HH:mm").withZone(java.time.ZoneId.systemDefault()).format(e.until)
+            }."
         is RefreshError.Server -> "Les serveurs Stellantis ont répondu ${e.code}."
         else -> "Erreur : ${e.message ?: "inconnue"}"
     }

@@ -25,6 +25,12 @@ sealed class RefreshError(message: String, cause: Throwable? = null) : Exception
     /** Il faut refaire le login. */
     class NotAuthenticated(detail: String) : RefreshError(detail)
 
+    /**
+     * Stellantis bride le compte (503/429, partagé avec MyPeugeot) : plus aucun appel avant [until],
+     * pour ne pas prolonger le blocage.
+     */
+    class RateLimited(val until: java.time.Instant) : RefreshError("Limite Stellantis atteinte")
+
     /** Erreur HTTP côté Stellantis. */
     class Server(val code: Int) : RefreshError("Erreur Stellantis ($code)")
 
