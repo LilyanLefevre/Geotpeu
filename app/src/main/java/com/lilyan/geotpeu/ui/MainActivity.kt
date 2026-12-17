@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
                                     startActivity(Intent(Intent.ACTION_VIEW, vm.startLogin(config)))
                                 }
                             },
+                            onImport = vm::importFromBrandApp,
                             onManualCode = { vm.completeLogin(it, state = null) },
                         )
                         SessionUi.LoggedIn -> DashboardScreen(

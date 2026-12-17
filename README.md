@@ -16,11 +16,20 @@ Le widget ne connaît que `ChargeState`. Pour passer par un relais maison un jou
 ## Premier lancement
 
 1. Installe l'APK (onglet **Actions** du dépôt → dernier build → artifact `geotpeu-debug-apk`).
-2. Dans l'appli, saisis `client_id`, `client_secret` et le pays. Ils sont stockés chiffrés (Android Keystore) et jamais dans le code.
+2. Dans l'appli, **Récupérer depuis MyPeugeot** lit `client_id` / `client_secret` dans l'appli MyPeugeot installée (fichier `res/raw-<langue>-r<PAYS>/parameters.json` de l'APK, comme psa_car_controller). Sinon, saisis-les à la main. Ils sont stockés chiffrés (Android Keystore) et jamais dans le code.
 3. **Ouvrir la page de connexion** → login MyPeugeot.
 4. La redirection `mymap://oauth2redirect/fr?code=…` revient dans l'appli. Si l'appli MyPeugeot est installée, Android peut te demander laquelle ouvrir : choisis Geotpeu.
    Si rien ne revient, récupère `code=` dans l'URL (outils dev du navigateur) et colle-le dans le champ prévu.
 5. Ajoute le widget sur l'écran d'accueil. Un tap dessus relance une actualisation.
+
+## Build local
+
+```
+./gradlew assembleDebug testDebugUnitTest   # JDK 17, local.properties avec sdk.dir
+./gradlew installDebug                       # sur le téléphone branché (adb)
+```
+
+Une APK de la CI et une build locale n'ont pas la même clé de debug : passer de l'une à l'autre impose de désinstaller.
 
 ## Notes
 

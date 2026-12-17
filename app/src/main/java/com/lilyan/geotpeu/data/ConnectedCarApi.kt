@@ -1,5 +1,6 @@
 package com.lilyan.geotpeu.data
 
+import android.util.Log
 import com.lilyan.geotpeu.domain.RefreshError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -94,6 +95,8 @@ data class ChargingDto(
     val chargingMode: String? = null,
 )
 
+private const val TAG = "Geotpeu"
+
 /** Client minimal de l'API Connected Car v4. */
 class ConnectedCarApi(
     private val auth: StellantisAuth,
@@ -130,6 +133,10 @@ class ConnectedCarApi(
                 .get()
                 .build()
             http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    // Sans le token ni la query : juste de quoi diagnostiquer via adb logcat.
+                    Log.w(TAG, "$path → ${response.code} ${response.body?.string().orEmpty().take(500)}")
+                }
                 when {
                     response.code == 401 -> null
                     !response.isSuccessful -> throw RefreshError.Server(response.code)

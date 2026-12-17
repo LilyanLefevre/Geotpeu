@@ -3,6 +3,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Android 11+ : rendre MyPeugeot visible pour y lire client_id / client_secret. -->
+    <queries>
+        <package android:name="com.psa.mym.mypeugeot" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"

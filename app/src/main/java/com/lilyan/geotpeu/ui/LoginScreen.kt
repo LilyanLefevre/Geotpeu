@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.lilyan.geotpeu.data.StellantisConfig
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
@@ -38,6 +41,7 @@ fun LoginScreen(
     error: String?,
     busy: Boolean,
     onOpenLogin: (StellantisConfig) -> Unit,
+    onImport: suspend (country: String) -> Result<StellantisConfig>,
     onManualCode: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -46,6 +50,9 @@ fun LoginScreen(
     var country by rememberSaveable { mutableStateOf(previous?.countryCode ?: "fr") }
     var manualCode by rememberSaveable { mutableStateOf("") }
     var showHelp by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     // Erreur fréquente : mettre son email et son mot de passe MyPeugeot ici.
     val looksLikeEmail = "@" in clientId
@@ -75,10 +82,32 @@ fun LoginScreen(
                 Text("1. Identifiants de l'appli", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Ce ne sont PAS ton email et ton mot de passe. Ce sont les identifiants OAuth " +
-                        "de l'application (client_id / client_secret).",
+                        "de l'application (client_id / client_secret). Si MyPeugeot est installée, " +
+                        "Geotpeu peut les y lire.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                FilledTonalButton(
+                    enabled = !importing && country.length == 2,
+                    onClick = {
+                        importing = true
+                        scope.launch {
+                            onImport(country).fold(
+                                onSuccess = {
+                                    clientId = it.clientId
+                                    clientSecret = it.clientSecret
+                                    importMessage = "Identifiants récupérés depuis MyPeugeot"
+                                },
+                                onFailure = { importMessage = "Échec : ${it.message}. Saisis-les à la main." },
+                            )
+                            importing = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text(if (importing) "Lecture…" else "Récupérer depuis MyPeugeot") }
+                importMessage?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 TextButton(onClick = { showHelp = !showHelp }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                     Text(if (showHelp) "Masquer l'aide" else "Où les trouver ?")
                 }
@@ -120,7 +149,8 @@ fun LoginScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("2. Connexion MyPeugeot", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Tu seras redirigé vers la page Peugeot. Là, tu mets ton email et ton mot de passe.",
+                    "Tu seras redirigé vers la page Peugeot. Là, tu mets ton email et ton mot de passe. " +
+                        "Au retour, si Android demande quelle appli ouvrir, choisis Geotpeu.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

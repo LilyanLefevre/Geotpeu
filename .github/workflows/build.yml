@@ -18,13 +18,11 @@ jobs:
 
       # Le SDK Android est déjà présent sur ubuntu-latest (ANDROID_HOME).
 
-      # Pas de wrapper commité : Gradle est installé ici directement.
+      # Cache Gradle ; la version vient du wrapper commité.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
 
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build debug APK + tests
+        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lilyan.geotpeu.data.AppGraph
+import com.lilyan.geotpeu.data.Brand
 import com.lilyan.geotpeu.data.StellantisConfig
 import com.lilyan.geotpeu.domain.RefreshError
 import com.lilyan.geotpeu.domain.VehicleCommand
@@ -104,6 +105,10 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
     fun toastShown() = transient.update { it.copy(toast = null) }
 
     suspend fun startLogin(config: StellantisConfig): Uri = graph.auth.startLogin(config)
+
+    /** client_id / client_secret lus dans l'appli MyPeugeot installée. */
+    suspend fun importFromBrandApp(country: String): Result<StellantisConfig> =
+        runCatching { graph.brandApp.read(Brand.Peugeot, country) }
 
     fun completeLogin(code: String, state: String?) {
         viewModelScope.launch {

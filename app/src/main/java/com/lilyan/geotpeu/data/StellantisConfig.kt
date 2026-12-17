@@ -21,11 +21,14 @@ enum class Brand(
     val realm: String,
     val idpHost: String,
     val scheme: String,
+    /** Appli officielle d'où on lit client_id / client_secret (voir BrandAppCredentials). */
+    val appPackage: String,
+    val appName: String,
 ) {
-    Peugeot("clientsB2CPeugeot", "idpcvs.peugeot.com", "mymap"),
-    Citroen("clientsB2CCitroen", "idpcvs.citroen.com", "mymacsdk"),
-    DS("clientsB2CDS", "idpcvs.driveds.com", "mymdssdk"),
-    Opel("clientsB2COpel", "idpcvs.opel.com", "mymopsdk");
+    Peugeot("clientsB2CPeugeot", "idpcvs.peugeot.com", "mymap", "com.psa.mym.mypeugeot", "MyPeugeot"),
+    Citroen("clientsB2CCitroen", "idpcvs.citroen.com", "mymacsdk", "com.psa.mym.mycitroen", "MyCitroën"),
+    DS("clientsB2CDS", "idpcvs.driveds.com", "mymdssdk", "com.psa.mym.myds", "MyDS"),
+    Opel("clientsB2COpel", "idpcvs.opel.com", "mymopsdk", "com.psa.mym.myopel", "MyOpel");
 
     val authorizeUrl get() = "https://$idpHost/am/oauth2/authorize"
     val tokenUrl get() = "https://$idpHost/am/oauth2/access_token"
