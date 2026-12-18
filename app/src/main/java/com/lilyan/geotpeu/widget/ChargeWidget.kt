@@ -25,6 +25,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.ContentScale
@@ -89,12 +90,36 @@ class ChargeWidget : GlanceAppWidget() {
                 wide && tall -> Large(s, name, picture)
                 wide -> Bar(s, name, picture)
                 tall -> Square(s, name, picture)
-                else -> Strip(s)
+                else -> if (picture != null) PhotoStrip(s, name, picture) else Strip(s)
             }
         }
     }
 
-    /** 2×1 : la charge en une ligne, la jauge si la hauteur le permet, l'heure du relevé dessous. */
+    /**
+     * 2×1 avec photo : la voiture (fond transparent) calée à droite, le texte à gauche par-dessus.
+     * Le rendu trois-quarts avant laisse l'avant à droite : le texte ne chevauche que l'arrière, plus calme.
+     */
+    @Composable
+    private fun PhotoStrip(s: VehicleSnapshot, name: String?, picture: Bitmap) {
+        Box(GlanceModifier.fillMaxSize()) {
+            Row(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.Horizontal.End,
+                verticalAlignment = Alignment.Vertical.CenterVertically) {
+                Image(
+                    ImageProvider(picture),
+                    contentDescription = name?.let { "Photo de la $it" },
+                    contentScale = ContentScale.Fit,
+                    modifier = GlanceModifier.width(112.dp).fillMaxHeight(),
+                )
+            }
+            Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                Percent(s, 26)
+                Text(Format.km(s.charge.autonomy.km), style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
+                Text(Format.stamp(s.charge.readAt), maxLines = 1, style = muted())
+            }
+        }
+    }
+
+    /** 2×1 sans photo : la charge en une ligne, la jauge si la hauteur le permet, l'heure du relevé dessous. */
     @Composable
     private fun Strip(s: VehicleSnapshot) {
         Row(verticalAlignment = Alignment.Vertical.Bottom) {

@@ -259,7 +259,8 @@ Full-width, 52 dp tall: `Button` for the primary action ("Se connecter avec …"
 
 ### Widget
 Glance card on `widgetBackground`, 24 dp corners, 14 dp side padding.
-- **Strip** (2×1): percentage at 26 sp with a muted "%", range at 13 sp, the 6 dp charge track when the widget is at least 72 dp tall, then "relevé HH:mm" at 12 sp muted.
+- **Strip with photo** (2×1, when the car render is available): the transparent render 112 dp wide, right-aligned and vertically centred, with percentage, range and report time stacked on the left over the widget background. The three-quarter-front render puts the nose on the right, so text only overlaps the calmer rear.
+- **Strip** (2×1, no photo): percentage at 26 sp with a muted "%", range at 13 sp, the 6 dp charge track when the widget is at least 72 dp tall, then "relevé HH:mm" at 12 sp muted.
 - **Square** (2×2): the car render fills the top, then percentage at 28 sp with range, then the report time.
 - **Bar** (4×1): the car 96 dp wide on the left; percentage and range on the right, then status and time on one line.
 - **Large** (4×2): the car takes half the width; percentage at 40 sp, range, a 6 dp track in `primary` on `surfaceVariant`, status (`primary` when charging), and the report time.
