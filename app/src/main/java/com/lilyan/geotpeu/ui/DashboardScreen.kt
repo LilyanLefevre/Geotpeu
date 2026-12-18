@@ -249,7 +249,7 @@ private fun Header(state: UiState, name: String, now: Instant, onRefresh: () -> 
                 }
                 Text(
                     listOfNotNull(
-                        state.vehicle?.brand,
+                        state.vehicle?.brand?.takeIf { !it.equals(name, ignoreCase = true) },
                         s?.let { "relevé ${Format.age(it.charge.readAt, now)}" },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
@@ -483,7 +483,7 @@ private fun LockLine(s: VehicleSnapshot) {
     val text = listOfNotNull(
         Format.lock(s.lock).takeIf { s.lock != LockState.Unknown },
         if (open.isEmpty()) "tout est fermé".takeIf { s.openings.isNotEmpty() } else "ouvert : ${open.joinToString()}",
-    ).joinToString(" · ").ifEmpty { "Verrouillage inconnu" }
+    ).joinToString(" · ").ifEmpty { "Verrous et portes non remontés par la voiture" }
     val color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(if (alert) Icons.Outlined.LockOpen else Icons.Outlined.Lock, null, Modifier.size(18.dp), tint = color)

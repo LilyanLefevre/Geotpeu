@@ -68,7 +68,19 @@ Pitfalls:
 - `battery.voltage` is the **12 V battery level in percent**, not volts (values like 83.5 or 99).
 - `charging.status` is one of `InProgress`, `Stopped`, `Finished`, `Failure`, `Disconnected`, and `Disconnected` is also reported when the car is plugged in but idle. Use `charging.plugged` to tell them apart.
 - `remainingTime` is an ISO-8601 duration (`PT1H25M`), relative to when the car reported, not to when the app fetched.
-- The car reports on its own schedule: a successful call can return data that is hours old. Always show the car's timestamp.
+- The car reports on its own schedule: a successful call can return data that is hours, even days, old. Always show the car's timestamp.
+
+### Observed on a 2026 Peugeot e-208 (December 2026)
+
+- The status carries **both** formats at once (`energy[]` and `energies[]`, `preconditioning` and `preconditionning`).
+- **No `doorsState` at all**: locks and openings are not reported over REST for this car. They arrive over MQTT (which the Home Assistant integration uses). Geotpeu says so instead of guessing.
+- `battery.health` has `resistance` only, no `capacity`: no SoH.
+- Extra fields not used yet: `energies[].extension.electric.battery.load.{capacity, residual}` (kWh), `kinetic.speed`, `alarm.status.activation`, `ignition.type`.
+- `/user/vehicles` has no `label`: the vehicle name falls back to the brand.
+- `pictures[]` lists 12 renders on `visuel3d-secure.<brand>.com`, and **all 12 answered 404**. This is known on the Home Assistant side too. Geotpeu tries each view, then shows its drawn silhouette, and re-checks the vehicle at most once a day.
+- The first call after a while often gets `401` and succeeds after the automatic token refresh.
+
+Debug builds log the **shape** of each successful response (field names and types, never values) under the `Geotpeu` tag, which is how these notes were gathered without exposing data.
 
 ## Rate limiting
 

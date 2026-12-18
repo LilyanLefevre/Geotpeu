@@ -26,6 +26,10 @@ data class Session(
     val vehicleName: String? = null,
     val vehicleBrand: String? = null,
     val vehiclePictureUrl: String? = null,
+    /** Toutes les vues proposées : certaines renvoient 404 côté Stellantis, on essaie la suivante. */
+    val vehiclePictureUrls: List<String> = emptyList(),
+    /** Dernière lecture de /user/vehicles : relue au plus une fois par jour tant que la photo manque. */
+    val vehicleResolvedAtEpochSec: Long = 0,
     /** Pause après un 503/429 : aucun appel API avant cette date. */
     val pausedUntilEpochSec: Long = 0,
 ) {

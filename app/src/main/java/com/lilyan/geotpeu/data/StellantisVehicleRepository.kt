@@ -82,7 +82,11 @@ class StellantisVehicleRepository(
     private suspend fun doRefresh(): VehicleSnapshot {
         val session = store.current()
         if (!session.isLoggedIn) throw RefreshError.NotAuthenticated("Pas connecté")
-        val vehicleId = session.vehicleId?.takeIf { session.vehicleName != null } ?: resolveVehicle()
+        val pictureMissing = !pictures.file.exists()
+        val resolvedLongAgo = Instant.now().epochSecond - session.vehicleResolvedAtEpochSec > VEHICLE_RECHECK_SEC
+        val vehicleId = session.vehicleId
+            ?.takeIf { session.vehicleName != null && !(pictureMissing && resolvedLongAgo) }
+            ?: resolveVehicle()
         val raw = api.statusJson(vehicleId)
         val now = Instant.now()
         // On valide le mapping AVANT d'écraser le cache : une réponse cassée ne remplace pas une bonne.
@@ -90,7 +94,10 @@ class StellantisVehicleRepository(
         store.saveLastStatus(CachedStatus(raw, now.epochSecond))
         // Photo : jamais bloquante pour le statut, bornée dans le temps, réessayée au refresh suivant.
         if (!pictures.file.exists()) {
-            withTimeoutOrNull(PICTURE_TIMEOUT_MS) { pictures.ensure(store.current().vehiclePictureUrl) }
+            val s = store.current()
+            withTimeoutOrNull(PICTURE_TIMEOUT_MS) {
+                s.vehiclePictureUrls.ifEmpty { listOfNotNull(s.vehiclePictureUrl) }.any { pictures.ensure(it) }
+            }
             pictureVersion.update { it + 1 }
         }
         return snapshot
@@ -106,6 +113,8 @@ class StellantisVehicleRepository(
                 vehicleName = v.label.orEmpty(),
                 vehicleBrand = v.brand,
                 vehiclePictureUrl = v.pictures.firstOrNull(),
+                vehiclePictureUrls = v.pictures,
+                vehicleResolvedAtEpochSec = Instant.now().epochSecond,
             )
         }
         return v.id
@@ -134,6 +143,7 @@ class StellantisVehicleRepository(
         /** Plafond absolu d'un refresh complet (token + véhicule + statut). */
         const val TOTAL_TIMEOUT_MS = 25_000L
         const val PICTURE_TIMEOUT_MS = 8_000L
+        const val VEHICLE_RECHECK_SEC = 24 * 3600L
         val RATE_LIMIT_PAUSE: java.time.Duration = java.time.Duration.ofHours(1)
     }
 }

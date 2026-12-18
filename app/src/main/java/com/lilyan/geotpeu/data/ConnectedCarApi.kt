@@ -1,10 +1,15 @@
 package com.lilyan.geotpeu.data
 
 import android.util.Log
+import com.lilyan.geotpeu.BuildConfig
 import com.lilyan.geotpeu.domain.RefreshError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -54,9 +59,26 @@ class ConnectedCarApi(
                 when {
                     response.code == 401 -> null
                     !response.isSuccessful -> throw RefreshError.Server(response.code)
-                    else -> response.body?.string().orEmpty()
+                    else -> response.body?.string().orEmpty().also { body ->
+                        // Debug seulement : la forme du JSON (champs et types, aucune valeur) pour ajuster le mapping.
+                        if (BuildConfig.DEBUG) runCatching {
+                            Log.w(TAG, "$path shape: ${jsonShape(json.parseToJsonElement(body))}")
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/** Structure d'un JSON sans ses valeurs : {"a":"num","b":[{"c":"str"}]}. Ne fuit ni position ni VIN. */
+internal fun jsonShape(e: JsonElement): String = when (e) {
+    is JsonObject -> e.entries.joinToString(",", "{", "}") { (k, v) -> "\"$k\":${jsonShape(v)}" }
+    is JsonArray -> if (e.isEmpty()) "[]" else "[${jsonShape(e.first())}]×${e.size}"
+    is JsonPrimitive -> when {
+        e is kotlinx.serialization.json.JsonNull -> "null"
+        e.isString -> "str"
+        e.content == "true" || e.content == "false" -> "bool"
+        else -> "num"
     }
 }

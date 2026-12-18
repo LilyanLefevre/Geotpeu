@@ -5,9 +5,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.util.Log
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+
+private const val TAG = "Geotpeu"
 
 /**
  * Photo officielle du véhicule (URL fournie par `/user/vehicles`), téléchargée une fois,
@@ -22,11 +26,19 @@ class VehiclePictureStore(context: Context, private val http: OkHttpClient) {
         if (file.exists()) return@withContext true
         if (url.isNullOrBlank()) return@withContext false
         runCatching {
+            val host = url.toHttpUrlOrNull()?.host
             val bytes = http.newCall(Request.Builder().url(url).build()).execute().use { r ->
-                if (!r.isSuccessful) return@runCatching false
+                if (!r.isSuccessful) {
+                    Log.w(TAG, "photo : HTTP ${r.code} depuis $host")
+                    return@runCatching false
+                }
                 r.body?.bytes() ?: return@runCatching false
             }
-            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching false
+            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            if (decoded == null) {
+                Log.w(TAG, "photo : format illisible depuis $host (${bytes.size} octets)")
+                return@runCatching false
+            }
             val w = decoded.width
             val h = decoded.height
             val px = IntArray(w * h).also { decoded.getPixels(it, 0, w, 0, 0, w, h) }
@@ -37,7 +49,7 @@ class VehiclePictureStore(context: Context, private val http: OkHttpClient) {
             val tmp = File(file.parentFile, "vehicle.tmp")
             tmp.outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
             tmp.renameTo(file)
-        }.getOrDefault(false)
+        }.onFailure { Log.w(TAG, "photo : ${it.javaClass.simpleName}") }.getOrDefault(false)
     }
 
     fun clear() {
