@@ -18,6 +18,10 @@ val signing = providers.gradleProperty("geotpeu.signing").orNull?.let { path ->
     Properties().apply { file(path).inputStream().use { load(it) } }
 }
 
+// Image Android de Robolectric (SDK 35) résolue par Gradle, puis Robolectric hors ligne :
+// le téléchargement à l'exécution de ~150 Mo échouait en CI.
+val robolectricRuntime: Configuration by configurations.creating
+
 android {
     namespace = "com.lilyan.geotpeu"
     compileSdk = 35
@@ -54,9 +58,14 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true // Robolectric rend les écrans Compose pour les captures
-            all {
+            all { test ->
                 // Les captures de la doc (docs/screenshots) sont réécrites à chaque passage des tests.
-                it.systemProperty("roborazzi.test.record", "true")
+                test.systemProperty("roborazzi.test.record", "true")
+                test.inputs.files(robolectricRuntime)
+                test.doFirst {
+                    test.systemProperty("robolectric.offline", "true")
+                    test.systemProperty("robolectric.dependency.dir", robolectricRuntime.singleFile.parent)
+                }
             }
         }
     }
@@ -102,6 +111,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
     testImplementation(composeBom)

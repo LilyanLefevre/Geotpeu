@@ -47,7 +47,7 @@ import java.time.Instant
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w393dp-h852dp-xxhdpi")
 class ScreenshotTest {
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) =
