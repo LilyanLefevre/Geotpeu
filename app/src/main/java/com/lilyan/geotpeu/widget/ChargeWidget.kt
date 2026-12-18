@@ -114,7 +114,7 @@ class ChargeWidget : GlanceAppWidget() {
             Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Vertical.CenterVertically) {
                 Percent(s, 26)
                 Text(Format.km(s.charge.autonomy.km), style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
-                Text(Format.stamp(s.charge.readAt), maxLines = 1, style = muted())
+                Text("relevé ${Format.stamp(s.charge.readAt)}", maxLines = 1, style = muted())
             }
         }
     }
