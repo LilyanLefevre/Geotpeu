@@ -226,9 +226,10 @@ private fun Activation(state: UiState, onRequestSms: () -> Unit, onActivate: (St
             }
         } else {
             OutlinedTextField(
-                sms, { sms = it.filter(Char::isDigit).take(8) },
+                // Le code SMS peut faire 9 caractères ou plus : on accepte large, sans espaces.
+                sms, { sms = it.filter(Char::isLetterOrDigit).take(12) },
                 label = { Text("Code reçu par SMS") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
