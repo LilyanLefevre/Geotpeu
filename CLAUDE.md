@@ -27,4 +27,4 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 - UI copy in French (informal *tu*), docs in English.
 - The owner prefers testing on their physical phone over adb, not the emulator. With wireless adb, the device serial may end with a dot; target it with `adb -t <transport id>`.
 - Releases: tag `vX.Y.Z` and push it; `.github/workflows/release.yml` signs and publishes. The signing key is outside the repository.
-- Remote commands (MQTT + SMS OTP) are not implemented yet; `ControlNotAvailable` keeps the buttons honestly disabled.
+- Remote commands (MQTT + OTP soft token) are implemented and verified **offline only** (`docs/remote-commands.md`). **Never send a real command, request an activation SMS or generate an OTP yourself**: the owner does it, next to the car. Tests use fakes and recorded reference vectors; the OTP quota is about 6 per day.

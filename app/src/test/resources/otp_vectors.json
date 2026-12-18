@@ -1,0 +1,82 @@
+{
+ "rsa": {
+  "n": "dff49e4913b985ef6a3f7acf5e959dadc2993ef7db6cf7e92ac5d98909a8d79b950e92fe9a886755daab8e4caf01356032f5c6416490b10fc50a83c9a06f60ffbaadc591052182f04588c895c4874d5bd96a34bd92f42c85f3883db202329e6c6ddf7d1b274dc95ad0cf15a571a34f420852cc75e8e588129d30f14607e73e51",
+  "e": 17
+ },
+ "oaepEncrypt": {
+  "message": "00112233445566778899aabbccddeeff",
+  "seedByte": 90,
+  "ciphertext": "962e4080b04427d536ab70400e27ad58906147579e3d9299684f0a978bc4475632f1b96f12b7c7d4594948326a97dfd5839af45bbf8f0e5c5725379a3cda8e0149cbab3fc2573f314037294874df078c6b7ab400a9900411f3ba1fbd75ec9f9e344a96ddd7e0fea4111c6fb2c1de2d14d7a50f472873670a6bcd00966a323d0d"
+ },
+ "decodeOaep": {
+  "block": "c21d98d9493c49e336d37db824409acac879aee25dca121855ac7653b19d4d21d0b53c732e71ff40ca171a83c4f581d8519694e5686628b5fdda9b29e4a5cf59521046d7e5ebccc32fe7c888c05edb155610d1cbfa9d53dcbe8a0083e98559a83cdbe0c49d1764e70158113f36d2f23bdf3e47b417ff2f44c96c07255cfb0f4d",
+  "plaintext": "cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe"
+ },
+ "kma": {
+  "pin": "1234",
+  "serial": "0123456789abcdef/_/abababababababababababababababab",
+  "kma": "fed78f92b5a5529fc92f3b1ad874613b"
+ },
+ "aes": {
+  "key": "fed78f92b5a5529fc92f3b1ad874613b",
+  "plain": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+  "cipher": "d1e8c27c6c02c88f456f01ec628edeef"
+ },
+ "base36": [
+  {
+   "n": 1,
+   "s": "b"
+  },
+  {
+   "n": 35,
+   "s": "9"
+  },
+  {
+   "n": 36,
+   "s": "ab"
+  },
+  {
+   "n": 1295,
+   "s": "99"
+  },
+  {
+   "n": 123456789,
+   "s": "j5dsbc"
+  },
+  {
+   "n": 274877906943,
+   "s": "dpsh9jsd"
+  }
+ ],
+ "otpCode": [
+  {
+   "k1": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+   "defi": "4242",
+   "secval": "00ff00ff00ff00ff00ff00ff00ff00ff",
+   "code": "cpgvgbt"
+  },
+  {
+   "k1": "",
+   "defi": 0,
+   "secval": "",
+   "code": "bnrwsoob"
+  }
+ ],
+ "r": {
+  "challenge": "chal42",
+  "k0": "k0hex",
+  "k1": "k1hex",
+  "serial": "0123456789abcdef/_/abababababababababababababababab",
+  "pin": "1234",
+  "activate": {
+   "R0": "7281eea71c0ff670f60775745020646d2f6966b64f57eb70bf68ea9b22eb0818",
+   "R1": "cdf516f3828e8e5f405c568ba144772ce5646fb64e34ec035a72103178f3bb42",
+   "R2": "14d28f9aa68fba5a3ef1dddd84aab2e198e51946b99e228d994b033e507bd333"
+  },
+  "synchro": {
+   "R0": "7281eea71c0ff670f60775745020646d2f6966b64f57eb70bf68ea9b22eb0818",
+   "R1": "cdf516f3828e8e5f405c568ba144772ce5646fb64e34ec035a72103178f3bb42",
+   "R2": "3dbbbddbc15f584ebf18ac65910f44d92102f3286b37ce91fa0d0680c4ecefa0"
+  }
+ }
+}

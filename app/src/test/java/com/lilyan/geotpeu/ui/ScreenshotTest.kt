@@ -16,6 +16,7 @@ import com.lilyan.geotpeu.domain.GeoPoint
 import com.lilyan.geotpeu.domain.LockState
 import com.lilyan.geotpeu.domain.Opening
 import com.lilyan.geotpeu.domain.Percent
+import com.lilyan.geotpeu.domain.RemoteStatus
 import com.lilyan.geotpeu.domain.VehicleInfo
 import com.lilyan.geotpeu.domain.VehicleSnapshot
 import android.widget.ImageView
@@ -78,6 +79,26 @@ class ScreenshotTest {
         captureRoboImage("build/outputs/roborazzi/review/$name.png") {
             GeotpeuTheme(dark = dark, dynamic = false) { content() }
         }
+
+    @Test fun controls_active() = shot("controls-light") {
+        val d = demo()
+        Controls(d.copy(remote = RemoteStatus.Ready, snapshot = d.snapshot!!.copy(lock = LockState.Locked, openings = emptyList())))
+    }
+
+    @Test fun controls_activation_dark() = shot("controls-dark", dark = true) {
+        val d = demo()
+        Controls(d.copy(remote = RemoteStatus.NotActivated, snapshot = d.snapshot!!.copy(
+            climate = ClimateState.Off,
+            openings = listOf(Opening("Conducteur", true), Opening("Coffre", true)),
+            charge = d.snapshot.charge.copy(status = ChargingStatus.Disconnected),
+        )))
+    }
+
+    @Composable
+    private fun Controls(state: UiState) = ControlsScreen(
+        state = state, onBack = {}, onCommand = {}, onRequestSms = {}, onActivate = { _, _ -> },
+        onDeactivate = {}, onChargeLimit = {}, onMessageShown = {}, animated = false,
+    )
 
     @Test fun details_dark() = review("details-dark", dark = true) { Dashboard(demo(), SheetValue.Expanded) }
 

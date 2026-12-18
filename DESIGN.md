@@ -282,3 +282,13 @@ Times are absolute (`Format.stamp`), because the widget is only redrawn on refre
 - **Don't** use brand logos, official app imagery, or anything that reads as an official Stellantis app.
 - **Don't** add a Retry button that would extend a rate-limit pause, or a toast for a command that did nothing.
 - **Don't** put real positions, VINs or plates in screenshots; use demo data.
+
+### Top view (commands page)
+Original vector car seen from above (viewport 200×420, front up), painted with the body colour sampled from the official render (mean of opaque, saturated pixels) or `secondary`. The glass is near-black with a vertical sheen, and the wheels show at the four corners. State layers: a padlock disc on the roof (`inverseSurface`, shackle animated by a spring; hidden when the lock state is unknown), mirrors that fold when locked, doors rotating 38° and a hatch sliding back when open, airflow waves in the cabin (`#7FC8FF` cool or `#FF9E5E` when it is below 15 °C outside), a charge cable at the rear-left with `primary` dashes flowing while charging, headlight beams (lights command), front ripples (horn), and a `primary` pulse on the part of a pending command. Everything renders still when the system "Remove animations" setting is on.
+
+### Command row (commands page)
+Material `ListItem` on a transparent container: leading outlined icon, title, current state as supporting text, and a trailing `FilledTonalButton` with the action verb. The charge limit is a `Switch` plus a 50–100 % `Slider` in steps of 5. Unlock opens a confirmation `AlertDialog`.
+
+### Widget command buttons
+Three Glance `CircleIconButton`s (climate, charge, lock) under the essentials in the ≥ 250×140 dp layout: `primary` when the function is active, `secondaryContainer` otherwise. When commands are not activated, they are replaced by "Commandes : à activer dans l'appli" in `primary`, which opens the commands page.
+

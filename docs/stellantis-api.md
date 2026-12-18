@@ -86,6 +86,6 @@ Debug builds log the **shape** of each successful response (field names and type
 
 Stellantis limits calls per **account**, and the official app shares that account. When the limit is hit, `/user/vehicles` and the status endpoint answer **503 Service Temporarily Unavailable** (an nginx HTML page behind the gateway), and the official app shows a "too many remote commands" warning. Retrying extends the block. Geotpeu pauses every call for one hour on 503/429 and shows when it will resume.
 
-## Remote commands (not implemented yet)
+## Remote commands
 
-Commands such as climate, charge start/stop, charge limit, lock, horn, lights and wake-up go through Stellantis MQTT, not the REST API. They require a one-time activation by SMS code plus the brand app PIN, which produces an OTP secret. psa_car_controller (`psa/RemoteClient.py`, `psa/otp/`) and the Home Assistant integration (`client/psa/otp`, `mqtt_event.py`) are the references for a Kotlin port. The remote access token comes from `POST /connectedcar/v4/virtualkey/remoteaccess/token`.
+Commands go through Stellantis MQTT, after a one-time activation (SMS code + official-app PIN → OTP soft token). See [remote-commands.md](remote-commands.md).

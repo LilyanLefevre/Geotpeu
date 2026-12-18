@@ -98,7 +98,8 @@ class StellantisVehicleRepository(
         val resolvedLongAgo = Instant.now().epochSecond - session.vehicleResolvedAtEpochSec > VEHICLE_RECHECK_SEC
         val vehicleId = session.vehicleId
             ?.takeIf {
-                session.vehicleName != null && session.pictureRule == PICTURE_RULE && !(pictureMissing && resolvedLongAgo)
+                session.vehicleName != null && session.vehicleVin != null && session.pictureRule == PICTURE_RULE &&
+                    !(pictureMissing && resolvedLongAgo)
             }
             ?: resolveVehicle()
         val raw = api.statusJson(vehicleId)
@@ -137,6 +138,7 @@ class StellantisVehicleRepository(
         store.update {
             it.copy(
                 vehicleId = v.id,
+                vehicleVin = v.vin,
                 vehicleName = v.label.orEmpty(),
                 vehicleBrand = v.brand,
                 vehiclePictureUrl = v.pictures.firstOrNull(),

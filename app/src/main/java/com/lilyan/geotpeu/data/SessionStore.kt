@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import com.lilyan.geotpeu.data.remote.OtpState
 
 private val Context.dataStore by preferencesDataStore(name = "geotpeu")
 
@@ -38,13 +39,25 @@ data class Session(
     val pausedUntilEpochSec: Long = 0,
     /** Notifications « charge à 80 % » et « charge terminée ». */
     val chargeNotifications: Boolean = false,
+    val vehicleVin: String? = null,
+    /** Commandes à distance : activation, jeton OTP, tokens MQTT. Chiffré comme le reste. */
+    val remote: RemoteSession? = null,
+    /** Limite de charge gérée par l'appli (la voiture n'en a pas) : arrêt envoyé une fois le seuil atteint. */
+    val chargeLimit: Int? = null,
+    /** Relevé de la voiture pour lequel l'arrêt à la limite a déjà été envoyé (évite de le renvoyer). */
+    val chargeLimitHandledAt: Long = 0,
+    /** Verrouillage connu par MQTT ou par la dernière commande réussie, quand le REST ne le donne pas. */
+    val liveLock: String? = null,
+    val liveLockAtEpochSec: Long = 0,
+    /** Dernière commande et son issue, pour le widget (« Clim : faite 15:02 »). */
+    val lastCommand: String? = null,
 ) {
     val isLoggedIn: Boolean get() = config != null && refreshToken != null
 }
 
 class SessionStore(
     private val context: Context,
-    private val cipher: KeystoreCipher = KeystoreCipher(),
+    private val cipher: TextCipher = KeystoreCipher(),
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
     private val sessionKey = stringPreferencesKey("session")
@@ -84,6 +97,18 @@ class SessionStore(
         context.dataStore.edit { it[lastStateKey] = cipher.encrypt(json.encodeToString(status)) }
     }
 }
+
+@Serializable
+data class RemoteSession(
+    val customerId: String,
+    val smsRequested: Boolean = false,
+    val otp: OtpState? = null,
+    val mqttAccess: String? = null,
+    val mqttRefresh: String? = null,
+    val mqttExpiresAtEpochSec: Long = 0,
+    /** Horodatages des codes OTP générés : Stellantis en accepte environ 6 par 24 h. */
+    val otpUses: List<Long> = emptyList(),
+)
 
 @Serializable
 data class CachedStatus(val json: String, val fetchedAtEpochSec: Long)

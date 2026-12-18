@@ -112,6 +112,7 @@ import androidx.compose.ui.unit.sp
 import com.lilyan.geotpeu.domain.BatteryHealth
 import com.lilyan.geotpeu.domain.ChargingStatus
 import com.lilyan.geotpeu.domain.ClimateState
+import com.lilyan.geotpeu.domain.CommandProgress
 import com.lilyan.geotpeu.domain.LockState
 import com.lilyan.geotpeu.domain.VehicleCommand
 import com.lilyan.geotpeu.domain.VehicleSnapshot
@@ -134,6 +135,7 @@ fun DashboardScreen(
     onMessageShown: () -> Unit = {},
     onRename: (String?) -> Unit = {},
     onChargeNotifications: (Boolean) -> Unit = {},
+    onOpenControls: () -> Unit = {},
     initialSheet: SheetValue = SheetValue.PartiallyExpanded,
 ) {
     // L'âge affiché (« il y a 3 min ») avance tout seul, même sans nouvelle donnée.
@@ -184,7 +186,7 @@ fun DashboardScreen(
                         .navigationBarsPadding(),
                 ) {
                     Column(Modifier.onSizeChanged { peekPx = it.height }) {
-                        Essentials(state, onRefresh, onCommand)
+                        Essentials(state, onRefresh, onCommand, onOpenControls)
                     }
                     state.snapshot?.let { Details(it, state.chargeNotifications, onChargeNotifications) }
                     Footer(state.snapshot, now, onLogout)
@@ -323,7 +325,7 @@ private fun ErrorBanner(message: String, retryable: Boolean, onRetry: () -> Unit
 
 /** Partie visible du panneau entrouvert : charge, état, commandes, verrous. */
 @Composable
-private fun Essentials(state: UiState, onRefresh: () -> Unit, onCommand: (VehicleCommand) -> Unit) {
+private fun Essentials(state: UiState, onRefresh: () -> Unit, onCommand: (VehicleCommand) -> Unit, onOpenControls: () -> Unit) {
     val s = state.snapshot
     Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 20.dp)) {
         if (s == null) {
@@ -332,7 +334,7 @@ private fun Essentials(state: UiState, onRefresh: () -> Unit, onCommand: (Vehicl
             Charge(s)
         }
         Spacer(Modifier.height(20.dp))
-        Commands(s, state.controlsReady, state.pendingCommand, onCommand)
+        Commands(state, onCommand, onOpenControls)
         if (s != null) {
             Spacer(Modifier.height(16.dp))
             LockLine(s)
@@ -419,15 +421,18 @@ private fun Charge(s: VehicleSnapshot) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Commands(
-    s: VehicleSnapshot?,
-    ready: Boolean,
-    pending: VehicleCommand?,
+    state: UiState,
     onCommand: (VehicleCommand) -> Unit,
+    onOpenControls: () -> Unit,
 ) {
+    val s = state.snapshot
+    val ready = state.controlsReady
+    val pending = state.pendingCommand
     val climateOn = s?.climate == ClimateState.On
     val charging = s?.charge?.status is ChargingStatus.Charging
     val locked = s?.lock == LockState.Locked
-    var more by remember { mutableStateOf(false) }
+    var confirmUnlock by remember { mutableStateOf(false) }
+    if (confirmUnlock) ConfirmUnlock(onDismiss = { confirmUnlock = false }) { confirmUnlock = false; onCommand(VehicleCommand.Unlock) }
     // Avec une très grande police, deux commandes par ligne plutôt que des libellés coupés.
     val big = LocalDensity.current.fontScale >= LARGE_FONT
     FlowRow(
@@ -436,42 +441,62 @@ private fun Commands(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         maxItemsInEachRow = if (big) 2 else 4,
     ) {
-        CommandButton(Icons.Outlined.AcUnit, if (climateOn) "Arrêter clim" else "Clim", climateOn, ready,
+        CommandButton(Icons.Outlined.AcUnit, if (climateOn) "Arrêter clim" else "Clim", climateOn, ready && pending == null,
             pending is VehicleCommand.StartClimate || pending is VehicleCommand.StopClimate,
         ) { onCommand(if (climateOn) VehicleCommand.StopClimate else VehicleCommand.StartClimate) }
-        CommandButton(Icons.Outlined.Bolt, if (charging) "Arrêter charge" else "Charger", charging, ready,
+        CommandButton(Icons.Outlined.Bolt, if (charging) "Arrêter charge" else "Charger", charging, ready && pending == null,
             pending is VehicleCommand.StartCharge || pending is VehicleCommand.StopCharge,
         ) { onCommand(if (charging) VehicleCommand.StopCharge else VehicleCommand.StartCharge) }
         CommandButton(if (locked) Icons.Outlined.LockOpen else Icons.Outlined.Lock, if (locked) "Ouvrir" else "Verrouiller",
-            false, ready, pending is VehicleCommand.Lock || pending is VehicleCommand.Unlock,
-        ) { onCommand(if (locked) VehicleCommand.Unlock else VehicleCommand.Lock) }
-        Box {
-            CommandButton(Icons.Outlined.MoreHoriz, "Plus", false, enabled = true, pending = false) { more = true }
-            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                listOf(
-                    Triple(Icons.Outlined.Campaign, "Klaxonner", VehicleCommand.Horn),
-                    Triple(Icons.Outlined.Lightbulb, "Appel de phares", VehicleCommand.Lights),
-                    Triple(Icons.Outlined.WifiTethering, "Réveiller la voiture", VehicleCommand.WakeUp),
-                    Triple(Icons.Outlined.Tune, "Limite de charge à 80 %", VehicleCommand.ChargeLimit(80)),
-                ).forEach { (icon, label, cmd) ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        leadingIcon = { Icon(icon, null) },
-                        enabled = ready,
-                        onClick = { more = false; onCommand(cmd) },
-                    )
-                }
-            }
+            false, ready && pending == null, pending is VehicleCommand.Lock || pending is VehicleCommand.Unlock,
+        ) { if (locked) confirmUnlock = true else onCommand(VehicleCommand.Lock) }
+        CommandButton(Icons.Outlined.MoreHoriz, "Plus", false, enabled = true, pending = false, onClick = onOpenControls)
+    }
+    CommandStatus(state, onOpenControls)
+}
+
+/** Sous la rangée : l'avancement d'une commande, ou l'invitation à activer les commandes. */
+@Composable
+fun CommandStatus(state: UiState, onActivate: () -> Unit, offerActivation: Boolean = true) {
+    val text = when {
+        state.pendingCommand != null -> when (state.progress) {
+            CommandProgress.WakingUp -> "La voiture se réveille… (jusqu'à une minute)"
+            else -> "Envoyée à la voiture…"
+        }
+        else -> null
+    }
+    if (text != null) {
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    } else if (!state.controlsReady && offerActivation) {
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Commandes à distance à activer une fois (code SMS + PIN de l'appli officielle).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onActivate) { Text("Activer") }
         }
     }
-    if (!ready) {
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Commandes à distance pas encore disponibles : leur activation par SMS arrive dans une prochaine version.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+}
+
+/** Déverrouiller ouvre la voiture : on demande toujours confirmation. */
+@Composable
+fun ConfirmUnlock(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.LockOpen, null) },
+        title = { Text("Déverrouiller la voiture ?") },
+        text = { Text("Les portes seront ouvertes à distance.") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Déverrouiller") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+    )
 }
 
 @Composable

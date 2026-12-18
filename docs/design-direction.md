@@ -59,6 +59,21 @@ The direction was chosen by the project owner on 2026-12-18. Six candidate direc
   The car render appears whenever there is room. Times are absolute ("relevé 13:27"), because a widget is not redrawn every minute.
 - **Icon:** an original compact-car silhouette (windows and wheels cut out) with a charge bolt, on steel blue `#2F5E9E`, with a monochrome layer for Android 13+ themed icons.
 
+## The commands page ("Plus")
+
+Same world, second stage. The car is shown **from above**: an original vector drawing, painted with the body colour sampled from the official render. It is the instrument of the commands. Its parts move with the car's state (reported, or expected after a successful command until the car reports again):
+
+- **lock**: the padlock on the roof closes and the mirrors fold; there is no padlock at all when the car doesn't report its lock state;
+- **openings**: doors swing open, the hatch slides back;
+- **climate**: airflow waves cross the cabin, cool blue or warm orange depending on the outside temperature;
+- **charging**: the cable plugs into the rear-left port, and energy dashes flow along it while charging;
+- **after a command**: headlights flash for lights and lock; sound ripples come off the front for the horn;
+- **pending command**: the part concerned pulses.
+
+All of this freezes into a still image when Android's "Remove animations" setting is on. Below the car, the commands are a Material list, one row per command with its current state and one tonal action button. Unlock always asks for confirmation. Until activation, the top of the list guides the one-time SMS + PIN step.
+
+The **large widget** (4×2 and taller) adds a row of three essential buttons: climate, charge (both toggle with the state) and lock. It never offers unlock.
+
 ## Changing the design
 
 - **Small changes** inside this world (a new row, a new state, a fix): follow the rules above, update the screenshot tests if the screen changes, and regenerate [`docs/screenshots`](screenshots) by running the unit tests.

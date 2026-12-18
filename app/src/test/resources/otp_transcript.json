@@ -1,0 +1,91 @@
+{
+ "pin": "1234",
+ "sms": "987654",
+ "deviceId": "0123456789abcdef",
+ "alea": "abababababababababababababababab",
+ "seed": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+ "random16": "33333333333333333333333333333333",
+ "responses": [
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ActionSetup><err>OK</err><Kfact>ad98d66c29c382b4108e0180a918d9dbd2fbe83b4446289173d5f4729244da4199c90c47a2587d4a7e8d8c64ee7497e0b2ab06de39ea2ce64a524d3a971defb862e18cbb2915ed86de5a4cf87a13eaa55508bf4ba6b115c796211e0146287d0c2845d2a90a92cb6580e3bfe175a4178db9f1b798af0396715d6babd5748a83ff</Kfact><Kiw>66bdbb7a4286d7af6d9fdca257e3ec73c72303ac0c2d7ea96f71230d2cd6b85dbe8652715b9e3cebecdb566403e624d57a03fab1a371168e511441fa3257ac6336bebf2a15491b90d796f9388199664c3b1f4a6144ce37a426b1cbe54fa3b9862e0b72a196db91844826bde6b8bbe0bc4dc043f5e129dbb897ed46419a57039a68f34611899e1779fe702b07cc4655e9c9456e78e19ac0964af2ca9e08f2bee3926786e52d22d6bd16e8773ddb531f3d094f79e36e5e280f5a9003b1e99a9d8ccef7d5afedd15533b7fdc10ad27b4b8934987e9da9e6a8ed7e777bce19a34b5f1e14e8473ded57712cabc906743dbf0d92205b8a7316c7e1757efee391a771c2a0409c30acf6bfcbf226c7d20066744fbe1eca1a70d110645b4f9aea11c86e18861ed071f1003a9f5667a2ea5c85def61c8eb0af23fef31694be63d17a412d84d52857d0bea5584720d2711d20c2eff199bbf56e9b41b5ad24a1f9471d1208a08f76d9b31e3cce56edac57904653c80c9b1b6cf2f252099e8ed5dad10c391a49</Kiw><pinmode>1</pinmode></ActionSetup>",
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ActionFinalize><err>OK</err><id>dev-42</id><K0>66597d35bf5b978e2d89178ddf1a7ec2</K0><K1>7890a2c2a23eacbaa29117f8c76dfd28</K1><s_n>1</s_n><Tsync>1734500000</Tsync><ms_n>1</ms_n><ms_id>ms-7</ms_id><ms_key>409d3533cd682888dad65d454998c2dbb81b87580ff6112d46b7e71d7d6ecb8689738d4806befb06b46f9d4f6504b8e62e64c33237213afe5feaa00a796ae1c58cce1f2a61f3387ca141333c373eabf645e87e9b273ffb61e37ee1b1ed34ceae73714d9b1e4b61b3339e83f4eac1a8ec53c6314e6279698a56dd43e57d03a1ad70a84eac494a8c972457b5614bea229031f40154b6206819e9232e29678020ab94177fa600086129252e4248675f3b3f26b7f75559bb5ed7aefe92acaf89e82c01721e1b2f71d8e14aea6c67df6d0c6b600a73ae1f0d88af567dc21e56dab9235685c461649069b3464cec8b04320ba4dd4a410e3b9e01fb2be66579342a8596a1bbefdb772c30d80d5a154fefd785e38667e4f830c95b54dd603e617cb87b84b8decf349b0aed10babeba5887374979bd67dc4104cb249a6a107023fea210278cae5904fb440c3725b7386afbc99107d65340b19fd3c87463df71bcfebad0eb553f2d0311d9e6bd9c3c32d80d4cacce1bece1588c08b76fa9198857fa9597ca</ms_key><s_id>sec-9</s_id><challenge>chal-ms</challenge></ActionFinalize>",
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ActionFinalize><err>OK</err><dK1>abc123</dK1></ActionFinalize>",
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ActionSetup><err>OK</err><challenge>chal-otp</challenge></ActionSetup>",
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ActionFinalize><err>OK</err><defi>424242</defi><dK1>def456</dK1></ActionFinalize>"
+ ],
+ "requests": [
+  {
+   "action": "ActionSetup",
+   "mode": "activate",
+   "id": "",
+   "lastsync": "0",
+   "version": "Generator-1.0/0.2.11",
+   "macid": "bb8e981582b0f31353108fb020bead1c",
+   "code": "987654"
+  },
+  {
+   "action": "ActionFinalize",
+   "mode": "activate",
+   "id": "",
+   "lastsync": "0",
+   "version": "Generator-1.0/0.2.11",
+   "lang": "fr",
+   "ack": "",
+   "macid": "bb8e981582b0f31353108fb020bead1c",
+   "serial": "0123456789abcdef/_/abababababababababababababababab",
+   "code": "987654",
+   "Kma": "620406af394cb6d20e8f8e20686890de839e54d332efd52ba2cf3c7db6f78a9f21e42aebeb236d96eea30fbc5e6488ef32b378e687ae02c797ce2ee55a5175d52eb5c7646a42ea03788bbe49744dd45bbaceafa7be32b65a1ef9fe81bacc88b06aa15103940468d205adf8690d709d6a483ec1ef45ed1d9ac17497467cd97345",
+   "pin": "60bec8e588caf66070177a95bdfb477382117d37db9bc603157d2966b9b2942782310f48722977e3304c4ac5de078af353f4bb56df1684b3c3dfbdfca24a4358a46c620383c40912fcd5f976779bfd7ff0519c3344446c27fc82bd330a389418cc7088f2dae34245908616de00c3f1bac2a0a8627cf5bed1c633aa5fa2c1b725",
+   "name": "Android SDK built for x86_64 / UNKNOWN",
+   "R0": "7d82a8a1c34d646ea86fe746c09fb4cf4c25f8e162bb1dee81504cc9005b5fa2",
+   "R1": "a9032d0faccd7977d530484b5368c4dbc6c7c8964941a94a97a269c079c9f2ea",
+   "R2": "a9032d0faccd7977d530484b5368c4dbc6c7c8964941a94a97a269c079c9f2ea"
+  },
+  {
+   "action": "ActionFinalize",
+   "mode": "ms",
+   "ms_id0": "ms-7",
+   "ms_val0": "9a311fd75686230cc0ed623087a5fc1b3974ce08b6d174659a3914f9c295bb6ae293c0ebd80f6d508277a36646ee8f01ef52150f91587bab3e2ccb319aaa3171e2efad1483a94b8fcd0fb32a797c6ae91855213827aa297af9896da10e2af0e31a6367722ea93934bbd6a193a3a3e2e212975a534a3f43b1b3ce9b8e84e275f1",
+   "macid": "bb8e981582b0f31353108fb020bead1c",
+   "id": "dev-42",
+   "lastsync": "1734500000",
+   "ms_n": "1",
+   "R0": "db251bbca14db55eb04e76c7e9d2df01bf4e0c0b39e7940e2b224bfa0b95c030",
+   "R1": "3b9efef1ee232e88f21939c08c68920ebf9e91b9c2fbf175d745e88a7d0d02f6",
+   "R2": "1c3245bdebaf2590902024e432dc6225c5d6cbb26d2d657d59095bd8ed17e4f5"
+  },
+  {
+   "action": "ActionSetup",
+   "mode": "otp",
+   "id": "dev-42",
+   "lastsync": "1734500000",
+   "version": "Generator-1.0/0.2.11",
+   "macid": "bb8e981582b0f31353108fb020bead1c",
+   "sid": "sec-9"
+  },
+  {
+   "action": "ActionFinalize",
+   "mode": "otp",
+   "id": "dev-42",
+   "lastsync": "1734500000",
+   "version": "Generator-1.0/0.2.11",
+   "lang": "fr",
+   "ack": "",
+   "macid": "bb8e981582b0f31353108fb020bead1c",
+   "keytype": "0",
+   "sid": "sec-9",
+   "R0": "9acc835a6d676c374c57e2c226a2d9fb7f712cfceefd4d47d339378d218b5309",
+   "R1": "f048267fdc372ff13b0c15c54d0cca4d5ba0dbb835fc2d3474ca21bbaa31c10e",
+   "R2": "4ecb752c554d556191bc96fca530db3d080fdbf94a06f910b114a86ba62a62d6"
+  }
+ ],
+ "code": "pwutqxrc",
+ "state": {
+  "id": "dev-42",
+  "tsync": "1734500000",
+  "k0": "10101010101010101010101010101010",
+  "k1": "ff2e3965dd03399aa781d0102c971124",
+  "secId": "sec-9",
+  "secVal": "fd397133567726182b09ea097ce97a68",
+  "kiw": "d414de89499e5dc2c6d93fbe15a20974faac8d96af3458b550c5476d1e865ff2e9b2986df0d5c7e99c0ab56e3849b1f71d5dc1a7e08793bb9a8a3bd8d2164339b1af3090236929d3b518f39c5351e7189192ebed92055abe82b009ddda06e87b53417de418a58a9c726dfb8e94e7c440542b207e5c43f1da29d4bbb91d4d2345"
+ }
+}

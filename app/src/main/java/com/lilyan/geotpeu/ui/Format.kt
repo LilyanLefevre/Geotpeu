@@ -7,6 +7,7 @@ import com.lilyan.geotpeu.domain.ClimateFailure
 import com.lilyan.geotpeu.domain.ClimateState
 import com.lilyan.geotpeu.domain.LockState
 import com.lilyan.geotpeu.domain.RefreshError
+import com.lilyan.geotpeu.domain.VehicleCommand
 import java.text.NumberFormat
 import java.time.Duration
 import java.time.Instant
@@ -102,6 +103,27 @@ object Format {
         LockState.Locked -> "Verrouillée"
         LockState.Unlocked -> "Déverrouillée"
         LockState.Unknown -> "—"
+    }
+
+    /** Nom court d'une commande du widget (clé de l'action). */
+    fun commandName(key: String): String = when (key) {
+        "StartClimate", "StopClimate" -> "Clim"
+        "StartCharge", "StopCharge" -> "Charge"
+        "Lock" -> "Verrouillage"
+        else -> key
+    }
+
+    fun commandDone(c: VehicleCommand): String = when (c) {
+        VehicleCommand.StartClimate -> "Climatisation démarrée"
+        VehicleCommand.StopClimate -> "Climatisation arrêtée"
+        VehicleCommand.StartCharge -> "Charge démarrée"
+        VehicleCommand.StopCharge -> "Charge arrêtée"
+        is VehicleCommand.ScheduleCharge -> "Charge programmée à ${"%02d:%02d".format(c.at.hour, c.at.minute)}"
+        VehicleCommand.Lock -> "Voiture verrouillée"
+        VehicleCommand.Unlock -> "Voiture déverrouillée"
+        VehicleCommand.Horn -> "Klaxon envoyé"
+        VehicleCommand.Lights -> "Appel de phares envoyé"
+        VehicleCommand.WakeUp -> "Voiture réveillée : nouvel état dans un instant"
     }
 
     fun error(e: Throwable): String = when (e) {

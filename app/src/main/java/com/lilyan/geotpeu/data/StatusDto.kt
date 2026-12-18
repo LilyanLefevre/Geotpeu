@@ -74,6 +74,8 @@ data class ChargingDto(
     val remainingTime: String? = null,
     val chargingRate: Int? = null,
     val chargingMode: String? = null,
+    /** Heure de la charge différée, en durée depuis minuit (ex. PT22H31M). */
+    val nextDelayedTime: String? = null,
 )
 
 @Serializable
@@ -86,7 +88,23 @@ data class BatteryHealthDto(val capacity: Double? = null, val resistance: Double
 data class PreconditioningDto(val airConditioning: AirConditioningDto? = null)
 
 @Serializable
-data class AirConditioningDto(val status: String? = null, val failureCause: String? = null)
+data class AirConditioningDto(
+    val status: String? = null,
+    val failureCause: String? = null,
+    val programs: List<PreconditioningProgramDto> = emptyList(),
+)
+
+/** Programme de clim : on les renvoie tels quels à chaque commande clim, sinon ils seraient effacés. */
+@Serializable
+data class PreconditioningProgramDto(
+    val enabled: Boolean? = null,
+    val slot: Int? = null,
+    val start: String? = null,
+    val occurence: OccurenceDto? = null,
+)
+
+@Serializable
+data class OccurenceDto(val day: List<String> = emptyList())
 
 @Serializable
 data class DoorsStateDto(

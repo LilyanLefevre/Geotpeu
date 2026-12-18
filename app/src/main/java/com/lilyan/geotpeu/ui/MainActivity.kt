@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -49,6 +52,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             GeotpeuTheme {
                 val state by vm.state.collectAsStateWithLifecycle()
+                // Page « Plus » (commandes) : simple bascule d'écran, Retour y revient au tableau de bord.
+                var controls by rememberSaveable { mutableStateOf(intent?.getBooleanExtra(EXTRA_CONTROLS, false) == true) }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) { Box(Modifier.statusBarsPadding().displayCutoutPadding()) {
                     when (val session = state.session) {
                         SessionUi.Loading -> Unit
@@ -64,15 +69,29 @@ class MainActivity : ComponentActivity() {
                             onImport = vm::importFromBrandApp,
                             onManualCode = { vm.completeLogin(it, state = null) },
                         )
-                        SessionUi.LoggedIn -> DashboardScreen(
-                            state = state,
-                            onRefresh = vm::refresh,
-                            onCommand = vm::send,
-                            onLogout = vm::logout,
-                            onMessageShown = vm::toastShown,
-                            onRename = vm::rename,
-                            onChargeNotifications = vm::setChargeNotifications,
-                        )
+                        SessionUi.LoggedIn -> if (controls) {
+                            ControlsScreen(
+                                state = state,
+                                onBack = { controls = false },
+                                onCommand = vm::send,
+                                onRequestSms = vm::requestActivationSms,
+                                onActivate = vm::activate,
+                                onDeactivate = vm::deactivateRemote,
+                                onChargeLimit = vm::setChargeLimit,
+                                onMessageShown = vm::toastShown,
+                            )
+                        } else {
+                            DashboardScreen(
+                                state = state,
+                                onRefresh = vm::refresh,
+                                onCommand = vm::send,
+                                onLogout = vm::logout,
+                                onMessageShown = vm::toastShown,
+                                onRename = vm::rename,
+                                onChargeNotifications = vm::setChargeNotifications,
+                                onOpenControls = { controls = true },
+                            )
+                        }
                     }
                 } }
             }
@@ -100,5 +119,10 @@ class MainActivity : ComponentActivity() {
             error != null -> vm.loginError("Login refusé : $error")
         }
         setIntent(Intent(intent).setData(null)) // évite de rejouer le code à la rotation
+    }
+
+    companion object {
+        /** Ouvre directement la page des commandes (raccourci depuis le widget). */
+        const val EXTRA_CONTROLS = "controls"
     }
 }

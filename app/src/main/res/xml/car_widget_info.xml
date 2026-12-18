@@ -4,7 +4,7 @@
     android:description="@string/car_widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="250dp"
-    android:minHeight="110dp"
+    android:minHeight="140dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="48dp"
     android:resizeMode="horizontal|vertical"

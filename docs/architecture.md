@@ -6,9 +6,12 @@ Geotpeu is a single-module Android app written in Kotlin. The code follows a sma
 app/src/main/java/com/lilyan/geotpeu/
 ├── domain/   VehicleSnapshot, ChargeState, VehicleInfo, VehicleRepository, RefreshError, VehicleCommand, VehicleControl
 ├── data/     StellantisAuth, ConnectedCarApi, StatusDto + mapper, StellantisVehicleRepository,
-│             SessionStore (encrypted), BrandAppCredentials, VehiclePictureStore, AppGraph (manual DI)
-├── ui/       MainActivity, VehicleViewModel, DashboardScreen, CarStage, LoginScreen, Theme, Format
-└── widget/   ChargeWidget (Glance), RefreshWorker (WorkManager)
+│             SessionStore (encrypted), BrandAppCredentials, VehiclePictureStore, ChargeNotifier,
+│             ChargeLimiter, AppGraph (manual DI)
+│   └── remote/  StellantisRemoteControl, RemoteCommands, InWeboOtp + OtpCrypto, RemoteApi, PahoCommandChannel
+├── ui/       MainActivity, VehicleViewModel, DashboardScreen, CarStage, ControlsScreen, TopViewCar,
+│             LoginScreen, Theme, Format
+└── widget/   ChargeWidget (Glance), RefreshWorker, CommandWorker (WorkManager)
 ```
 
 ## Layers and dependencies
@@ -44,7 +47,7 @@ flowchart TB
 
 - **Domain** types are immutable data classes and sealed hierarchies. A missing API field is `null`, never a crash, so the UI can state "not provided" honestly.
 - **`AppGraph`** wires everything by hand. One graph is shared by the activity, the widget and the worker; there is no DI framework to learn.
-- **Interfaces exist only where there are two implementations or a real seam**: `VehicleRepository` (Stellantis today, a self-hosted relay one day) and `VehicleControl` (`ControlNotAvailable` until remote commands land).
+- **Interfaces exist only where there are two implementations or a real seam**: `VehicleRepository` (Stellantis today, a self-hosted relay one day) and `VehicleControl` (`StellantisRemoteControl`, see [remote-commands.md](remote-commands.md)), plus test seams for the network edges of the command path (`CommandChannel`, `RemoteBackend`, `OtpEngine`, `OtpTransport`).
 
 ## Refresh: never an infinite load
 

@@ -9,8 +9,14 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Chiffrement du contenu de la session. Interface pour pouvoir tester sans Android Keystore. */
+interface TextCipher {
+    fun encrypt(plain: String): String
+    fun decrypt(encoded: String): String
+}
+
 /** AES-GCM avec une clé qui ne quitte jamais l'Android Keystore. */
-class KeystoreCipher(private val alias: String = "geotpeu_session") {
+class KeystoreCipher(private val alias: String = "geotpeu_session") : TextCipher {
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
@@ -29,14 +35,14 @@ class KeystoreCipher(private val alias: String = "geotpeu_session") {
         }.generateKey()
     }
 
-    fun encrypt(plain: String): String {
+    override fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val out = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         return Base64.encodeToString(out, Base64.NO_WRAP)
     }
 
-    fun decrypt(encoded: String): String {
+    override fun decrypt(encoded: String): String {
         val bytes = Base64.decode(encoded, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_SIZE))

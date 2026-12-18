@@ -1,7 +1,12 @@
 package com.lilyan.geotpeu.data
 
 import android.content.Context
-import com.lilyan.geotpeu.domain.ControlNotAvailable
+import com.lilyan.geotpeu.data.remote.HttpOtpTransport
+import com.lilyan.geotpeu.data.remote.HttpRemoteBackend
+import com.lilyan.geotpeu.data.remote.InWeboOtp
+import com.lilyan.geotpeu.data.remote.PahoCommandChannel
+import com.lilyan.geotpeu.data.remote.RemoteApi
+import com.lilyan.geotpeu.data.remote.StellantisRemoteControl
 import com.lilyan.geotpeu.domain.VehicleControl
 import com.lilyan.geotpeu.domain.VehicleRepository
 import kotlinx.serialization.json.Json
@@ -27,8 +32,18 @@ class AppGraph private constructor(context: Context) {
     private val api = ConnectedCarApi(auth, store, http, json)
     val pictures = VehiclePictureStore(context.applicationContext, http)
     val notifier = ChargeNotifier(context.applicationContext, store)
-    val repository: VehicleRepository = StellantisVehicleRepository(api, store, pictures, json, notifier::onNewSnapshot)
-    val control: VehicleControl = ControlNotAvailable
+    private val limiter = ChargeLimiter(store) { control }
+    val repository: VehicleRepository = StellantisVehicleRepository(api, store, pictures, json) { previous, current ->
+        notifier.onNewSnapshot(previous, current)
+        limiter.onNewSnapshot(current)
+    }
+    val control: VehicleControl = StellantisRemoteControl(
+        store = store,
+        backend = HttpRemoteBackend(RemoteApi(auth, store, http, json)),
+        otp = InWeboOtp(HttpOtpTransport(http)),
+        channel = PahoCommandChannel(json),
+        json = json,
+    )
 
     companion object {
         @Volatile private var instance: AppGraph? = null

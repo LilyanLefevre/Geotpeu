@@ -10,7 +10,7 @@
 <p align="center">
   <img src="docs/screenshots/dashboard-light.png" width="240" alt="Dashboard, light theme: the car, 64 % charge, 231 km range, charging state and end time, command buttons">
   <img src="docs/screenshots/dashboard-details.png" width="240" alt="Dashboard with the sheet expanded: climate, 12 V battery, battery health, temperature, mileage, position">
-  <img src="docs/screenshots/dashboard-dark.png" width="240" alt="Dashboard, dark theme">
+  <img src="docs/screenshots/controls-light.png" width="240" alt="Remote commands page: top view of the car, locked, climate airflow and charging cable, list of commands">
 </p>
 
 <sub>Screenshots are rendered from the real screens with demo data (see <a href="app/src/test/java/com/lilyan/geotpeu/ui/ScreenshotTest.kt">ScreenshotTest</a>). In the app, the drawn silhouette is replaced by the official render of your exact car.</sub>
@@ -41,7 +41,11 @@
 - Two home-screen widgets (Glance), resizable: **Charge** (compact) and **Voiture** (with the car picture), with four layouts from 2×1 to 4×2. They refresh about every 15 minutes in the background (Android's minimum; battery saving may delay it), immediately whenever the app gets new data, and always show the time the car reported.
 - Adaptive icon, including a themed (monochrome) icon on Android 13+.
 
-**Coming next:** remote commands (climate, start/stop charge, charge limit, lock/unlock, horn, lights, wake-up). The buttons are already in place and disabled until the one-time SMS activation is implemented.
+**Remote commands**
+- Climate on/off, charge now/stop, delayed-charge time, charge limit, lock/unlock (with confirmation), horn, lights, wake-up.
+- A dedicated **"Plus" page** with a top view of your car, painted in its real colour and animated from its state: locks, doors and trunk, climate airflow, the charging cable, headlights and horn after a command.
+- The **essential buttons on the large widget** (climate, charge, lock; never unlock from the home screen).
+- One-time activation with the SMS code and your official app's PIN. Details, safety rules and how it was verified are in [docs/remote-commands.md](docs/remote-commands.md). Verified offline against the reference implementation; **not yet tried on a real car**.
 
 ## Install
 
@@ -68,6 +72,7 @@ Development builds from every commit are available as the `geotpeu-debug-apk` ar
 | | |
 |---|---|
 | [Architecture](docs/architecture.md) | Layers, refresh guarantees, login flow, state model, tests (with diagrams) |
+| [Remote commands](docs/remote-commands.md) | Activation (SMS + PIN, OTP soft token), MQTT protocol, every command's payload and answers, safety rules, offline verification |
 | [Stellantis API notes](docs/stellantis-api.md) | Endpoints, OAuth + PKCE, where the app credentials come from, the two payload formats and their pitfalls, rate limiting |
 | [Design direction](docs/design-direction.md) | The binding design contract: why the car owns the screen, and the rules every screen follows |
 | [PRODUCT.md](PRODUCT.md) / [DESIGN.md](DESIGN.md) | Product truth and the design system as built |
