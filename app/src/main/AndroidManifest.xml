@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Android 11+ : rendre les applis officielles visibles pour y lire client_id / client_secret. -->
     <queries>
@@ -42,6 +43,7 @@
 
         <receiver
             android:name=".widget.ChargeWidgetReceiver"
+            android:label="@string/charge_widget_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -49,6 +51,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/charge_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CarWidgetReceiver"
+            android:label="@string/car_widget_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/car_widget_info" />
         </receiver>
     </application>
 </manifest>

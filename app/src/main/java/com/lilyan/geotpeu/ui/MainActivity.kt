@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
                             onCommand = vm::send,
                             onLogout = vm::logout,
                             onMessageShown = vm::toastShown,
+                            onRename = vm::rename,
+                            onChargeNotifications = vm::setChargeNotifications,
                         )
                     }
                 } }

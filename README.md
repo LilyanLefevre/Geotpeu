@@ -24,8 +24,10 @@
 - Charge level and range, with a charge bar.
 - Charging state: plugged, charging (slow or quick, km/h gained, **estimated end time**), finished, failure.
 - Lock state and open doors or trunk, highlighted when something is open.
-- Climate, 12 V battery level, battery health (SoH, when the car provides it), outside temperature, moving or parked, mileage, position (opens in your maps app).
-- The official picture of **your** car (exact model and colour), cut out from its studio background.
+- Climate, 12 V battery level, battery health (capacity-based SoH when the car provides it, otherwise the resistance-based figure, labelled as such), outside temperature, moving or parked, mileage, position (opens in your maps app).
+- The official picture of **your** car (exact model and colour, exterior view), from Stellantis' configurator renders.
+- Rename your car (the API often gives no model name).
+- Optional **notifications** when the charge reaches 80 % and when charging finishes.
 
 **Reliability first**
 - The last known state appears **immediately** from an encrypted cache.
@@ -36,7 +38,7 @@
 
 **Android, properly**
 - Material 3 with **Material You** dynamic colours, light and dark following the system.
-- Home-screen widget (Glance), refreshed every 15 minutes.
+- Two home-screen widgets (Glance), resizable: **Charge** (compact) and **Voiture** (with the car picture), with four layouts from 2×1 to 4×2. They refresh about every 15 minutes in the background (Android's minimum; battery saving may delay it), immediately whenever the app gets new data, and always show the time the car reported.
 - Adaptive icon, including a themed (monochrome) icon on Android 13+.
 
 **Coming next:** remote commands (climate, start/stop charge, charge limit, lock/unlock, horn, lights, wake-up). The buttons are already in place and disabled until the one-time SMS activation is implemented.

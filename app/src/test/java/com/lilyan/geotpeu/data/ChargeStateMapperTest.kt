@@ -1,5 +1,6 @@
 package com.lilyan.geotpeu.data
 
+import com.lilyan.geotpeu.domain.BatteryHealth
 import com.lilyan.geotpeu.domain.ChargeSpeed
 import com.lilyan.geotpeu.domain.ChargingStatus
 import com.lilyan.geotpeu.domain.ClimateState
@@ -32,7 +33,7 @@ class ChargeStateMapperTest {
         )
         assertEquals(Instant.parse("2026-12-17T21:38:12Z"), s.charge.readAt)
         assertEquals(Instant.parse("2026-12-17T23:03:12Z"), s.charge.estimatedEnd())
-        assertEquals(94.5, s.sohPercent)
+        assertEquals(BatteryHealth(94.5, BatteryHealth.Basis.Capacity), s.batteryHealth)
         assertEquals(ClimateState.On, s.climate)
         assertEquals(LockState.Unlocked, s.lock)
         assertEquals(listOf(Opening("Conducteur", false), Opening("Coffre", true)), s.openings)
@@ -55,7 +56,7 @@ class ChargeStateMapperTest {
         assertEquals(83, s.aux12VLevel?.value)
         assertEquals(true, s.moving)
         assertEquals(3196, s.odometerKm)
-        assertNull(s.sohPercent)
+        assertNull(s.batteryHealth)
     }
 
     @Test
@@ -65,6 +66,14 @@ class ChargeStateMapperTest {
         assertEquals(now, s.charge.readAt)
         assertEquals(ClimateState.Unknown, s.climate)
         assertNull(s.position)
+    }
+
+    @Test
+    fun `sans capacite, la resistance sert de sante batterie (cas e-208 2026)`() {
+        val s = json.decodeFromString<StatusDto>(
+            """{"energies":[{"type":"Electric","extension":{"electric":{"battery":{"health":{"resistance":100}}}}}]}"""
+        ).toSnapshot(now)
+        assertEquals(BatteryHealth(100.0, BatteryHealth.Basis.Resistance), s.batteryHealth)
     }
 
     @Test

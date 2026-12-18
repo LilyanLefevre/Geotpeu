@@ -9,6 +9,9 @@ interface VehicleRepository {
     /** Nom, marque et photo du véhicule. Null avant le premier refresh réussi. */
     val vehicle: Flow<VehicleInfo?>
 
+    /** Nom affiché choisi par l'utilisateur ; null ou vide revient au nom fourni par l'API ou à la marque. */
+    suspend fun rename(name: String?)
+
     /**
      * Interroge la voiture et met le cache à jour.
      * Borné dans le temps : se termine toujours, en succès ou en [RefreshError].

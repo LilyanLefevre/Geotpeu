@@ -1,6 +1,14 @@
 package com.lilyan.geotpeu.ui
 
 import android.content.Intent
+import androidx.core.content.ContextCompat
+import androidx.compose.material3.Switch
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.content.pm.PackageManager
+import android.Manifest
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -44,7 +52,9 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -99,6 +109,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lilyan.geotpeu.domain.BatteryHealth
 import com.lilyan.geotpeu.domain.ChargingStatus
 import com.lilyan.geotpeu.domain.ClimateState
 import com.lilyan.geotpeu.domain.LockState
@@ -121,6 +132,8 @@ fun DashboardScreen(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     onMessageShown: () -> Unit = {},
+    onRename: (String?) -> Unit = {},
+    onChargeNotifications: (Boolean) -> Unit = {},
     initialSheet: SheetValue = SheetValue.PartiallyExpanded,
 ) {
     // L'âge affiché (« il y a 3 min ») avance tout seul, même sans nouvelle donnée.
@@ -173,7 +186,7 @@ fun DashboardScreen(
                     Column(Modifier.onSizeChanged { peekPx = it.height }) {
                         Essentials(state, onRefresh, onCommand)
                     }
-                    state.snapshot?.let { Details(it) }
+                    state.snapshot?.let { Details(it, state.chargeNotifications, onChargeNotifications) }
                     Footer(state.snapshot, now, onLogout)
                 }
             },
@@ -181,7 +194,7 @@ fun DashboardScreen(
             PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Column(Modifier.onSizeChanged { headerPx = it.height }) {
-                        Header(state, name, now, onRefresh)
+                        Header(state, name, now, onRefresh, onRename)
                         AnimatedVisibility(state.error != null) {
                             ErrorBanner(state.error.orEmpty(), state.errorRetryable, onRefresh)
                         }
@@ -227,8 +240,10 @@ private fun DragHandle() {
 }
 
 @Composable
-private fun Header(state: UiState, name: String, now: Instant, onRefresh: () -> Unit) {
+private fun Header(state: UiState, name: String, now: Instant, onRefresh: () -> Unit, onRename: (String?) -> Unit) {
     val s = state.snapshot
+    var renaming by remember { mutableStateOf(false) }
+    if (renaming) RenameDialog(name, onDismiss = { renaming = false }) { onRename(it); renaming = false }
     val stale = s != null && Duration.between(s.charge.readAt, now) > STALE
     Row(
         Modifier.fillMaxWidth().padding(start = 64.dp, end = 8.dp, top = 8.dp),
@@ -240,7 +255,11 @@ private fun Header(state: UiState, name: String, now: Instant, onRefresh: () -> 
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "Renommer la voiture") { renaming = true }
+                    .padding(horizontal = 8.dp)
+                    .semantics { heading() },
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (stale) {
@@ -265,6 +284,24 @@ private fun Header(state: UiState, name: String, now: Instant, onRefresh: () -> 
             }
         }
     }
+}
+
+@Composable
+private fun RenameDialog(current: String, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nom de la voiture") },
+        text = {
+            OutlinedTextField(
+                text, { text = it.take(40) },
+                singleLine = true,
+                supportingText = { Text("Vide : nom par défaut") },
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }) { Text("Enregistrer") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+    )
 }
 
 @Composable
@@ -494,8 +531,12 @@ private fun LockLine(s: VehicleSnapshot) {
 
 /** Panneau ouvert : chaque mesure une seule fois, en liste Material. */
 @Composable
-private fun Details(s: VehicleSnapshot) {
+private fun Details(s: VehicleSnapshot, notifications: Boolean, onNotifications: (Boolean) -> Unit) {
     val context = LocalContext.current
+    // Android 13+ : la permission est demandée au moment où l'utilisateur active l'option.
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onNotifications(true)
+    }
     HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Text(
         "Détails",
@@ -507,7 +548,11 @@ private fun Details(s: VehicleSnapshot) {
     val rows = listOf(
         Triple(Icons.Outlined.AcUnit, "Climatisation", Format.climate(s.climate)),
         Triple(Icons.Outlined.Battery5Bar, "Batterie 12 V", s.aux12VLevel?.let { "${it.value} %" } ?: "—"),
-        Triple(Icons.Outlined.FavoriteBorder, "Santé de la batterie", s.sohPercent?.let { fmt("%.1f %%", it) } ?: "Non fournie"),
+        Triple(
+            Icons.Outlined.FavoriteBorder,
+            if (s.batteryHealth?.basis == BatteryHealth.Basis.Resistance) "Santé batterie (résistance)" else "Santé de la batterie",
+            s.batteryHealth?.let { Format.percent(it.percent) } ?: "Non fournie",
+        ),
         Triple(Icons.Outlined.Thermostat, "Température extérieure", s.outsideTempC?.let { fmt("%.0f °C", it) } ?: "—"),
         Triple(Icons.Outlined.DirectionsCar, "État", when (s.moving) { true -> "En mouvement"; false -> "À l'arrêt"; null -> "—" }),
         Triple(Icons.Outlined.Speed, "Kilométrage", s.odometerKm?.let(Format::km) ?: "—"),
@@ -521,6 +566,23 @@ private fun Details(s: VehicleSnapshot) {
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
+    ListItem(
+        headlineContent = { Text("Prévenir à 80 % et en fin de charge") },
+        supportingContent = { Text("Vérifié en arrière-plan toutes les 15 min environ") },
+        leadingContent = { Icon(Icons.Outlined.NotificationsNone, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        trailingContent = {
+            Switch(
+                checked = notifications,
+                onCheckedChange = { on ->
+                    val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    if (needsPermission) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else onNotifications(on)
+                },
+            )
+        },
+        colors = colors,
+        modifier = Modifier.padding(horizontal = 8.dp),
+    )
     s.position?.let { p ->
         ListItem(
             headlineContent = { Text("Position") },

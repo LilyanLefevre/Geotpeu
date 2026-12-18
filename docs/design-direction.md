@@ -50,7 +50,13 @@ The direction was chosen by the project owner on 2026-12-18. Six candidate direc
 ## Surfaces in the same world
 
 - **Login:** the same studio ground and the car silhouette at the top, with the steps on a surface sheet: brand (segmented buttons), country, the official app's credentials (read automatically, manual entry folded away), then the brand login.
-- **Widget (Glance):** the widget background, the light percentage, range, charge track and status in `primary`, the data age, and the car render on the wide size.
+- **Widgets (Glance):** two entries in the widget picker, "Geotpeu · Charge" (2×1 by default) and "Geotpeu · Voiture" (4×2), one responsive widget with four layouts:
+  - **strip**: percentage, range, report time;
+  - **square**: car on top, percentage below;
+  - **bar**: car left, charge and status right;
+  - **large**: car left, percentage, range, track, status and time right.
+
+  The car render appears whenever there is room. Times are absolute ("relevé 13:27"), because a widget is not redrawn every minute.
 - **Icon:** an original compact-car silhouette (windows and wheels cut out) with a charge bolt, on steel blue `#2F5E9E`, with a monochrome layer for Android 13+ themed icons.
 
 ## Changing the design

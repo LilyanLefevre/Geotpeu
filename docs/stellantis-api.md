@@ -74,10 +74,10 @@ Pitfalls:
 
 - The status carries **both** formats at once (`energy[]` and `energies[]`, `preconditioning` and `preconditionning`).
 - **No `doorsState` at all**: locks and openings are not reported over REST for this car. They arrive over MQTT (which the Home Assistant integration uses). Geotpeu says so instead of guessing.
-- `battery.health` has `resistance` only, no `capacity`: no SoH.
+- `battery.health` has `resistance` only (90 % here), no `capacity`. Community tools (psa_car_controller, Home Assistant) show `resistance` as "SoH". Geotpeu shows capacity when present, otherwise resistance labelled "(résistance)". A resistance-based figure tends to stay near 100 % and overstates the battery's condition: a Home Assistant user reported 100 % resistance against 94 % capacity on the same car.
 - Extra fields not used yet: `energies[].extension.electric.battery.load.{capacity, residual}` (kWh), `kinetic.speed`, `alarm.status.activation`, `ignition.type`.
 - `/user/vehicles` has no `label`: the vehicle name falls back to the brand.
-- `pictures[]` lists 12 renders on `visuel3d-secure.<brand>.com`, and **all 12 answered 404**. This is known on the Home Assistant side too. Geotpeu tries each view, then shows its drawn silhouette, and re-checks the vehicle at most once a day.
+- `pictures[]` lists 12 configurator renders: `https://visuel3d-secure.<brand>.com/V3DImage.ashx?client=…&back=0&format=png&version=<LCDV>&color=…&trim=…&OPT…&view=NNN`. `back=0` means a transparent background. **Views 001–009 are exterior** (006 is a three-quarter front, 003 the side profile, 005 the rear), **010–012 are interior cutaways**. The server sometimes answers 404 for every view, then recovers a few hours later. Geotpeu keeps only exterior views (three-quarter front first), tries them in turn, shows its drawn silhouette meanwhile, and re-checks the vehicle at most once a day.
 - The first call after a while often gets `401` and succeeds after the automatic token refresh.
 
 Debug builds log the **shape** of each successful response (field names and types, never values) under the `Geotpeu` tag, which is how these notes were gathered without exposing data.

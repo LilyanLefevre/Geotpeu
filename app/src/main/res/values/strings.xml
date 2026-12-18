@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Geotpeu</string>
-    <string name="widget_description">Charge et autonomie de ta voiture</string>
+    <string name="widget_description">Charge : le niveau et l\'autonomie, en compact</string>
+    <string name="car_widget_description">Voiture : la photo de ta voiture et l\'essentiel</string>
+    <string name="car_widget_label">Geotpeu · Voiture</string>
+    <string name="charge_widget_label">Geotpeu · Charge</string>
 </resources>

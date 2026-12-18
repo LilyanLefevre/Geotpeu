@@ -214,7 +214,7 @@ Neutral tonal surfaces carry the world; colour appears only where it means somet
 - **Gutters:** 24 dp horizontal inside the sheet and login sheet; 16 dp around banners; list rows inset 8 dp with Material's own padding.
 - **Rhythm:** 4 / 8 / 12 / 16 / 20 / 24 dp. Essentials: 12 dp between number and track, 10 dp track to status, 20 dp to commands, 16 dp to lock line, 20 dp bottom.
 - **Large font (font scale ≥ 1.5):** percentage and range stack vertically; commands wrap to two per row at 150 dp wide instead of four at 80 dp.
-- **Widget:** two responsive sizes, 110×110 dp and 250×110 dp; the wide size adds the status line and the car.
+- **Widget:** four responsive layouts, strip 110×48, square 110×110, bar 250×48 and large 250×110 dp. Two picker entries share them: Charge (2×1) and Voiture (4×2).
 
 ## Elevation & Depth
 
@@ -258,9 +258,13 @@ Material `ListItem` rows on `surface`: 24 dp outlined icon in muted ink, label, 
 Full-width, 52 dp tall: `Button` for the primary action ("Se connecter avec …"), `FilledTonalButton` for reading credentials, `OutlinedButton` for "Valider le code", `TextButton` for secondary toggles. Brand choice is a `SingleChoiceSegmentedButtonRow` with a transparent inactive container. Steps are numbered with 28 dp `primaryContainer` badges beside a `titleMedium` title.
 
 ### Widget
-Glance card on `widgetBackground`, 24 dp corners: percentage (32 sp small / 40 sp wide) with a muted 18 sp "%", range at 14 sp, a 6 dp track in `primary` on `surfaceVariant`, status at 13 sp (`primary` when charging, wide size only), and "relevé …" at 12 sp muted.
+Glance card on `widgetBackground`, 24 dp corners, 14 dp side padding.
+- **Strip** (2×1): percentage at 26 sp with a muted "%", range at 13 sp, then "relevé HH:mm" at 12 sp muted.
+- **Square** (2×2): the car render fills the top, then percentage at 28 sp with range, then the report time.
+- **Bar** (4×1): the car 96 dp wide on the left; percentage and range on the right, then status and time on one line.
+- **Large** (4×2): the car takes half the width; percentage at 40 sp, range, a 6 dp track in `primary` on `surfaceVariant`, status (`primary` when charging), and the report time.
 
-## Do's and Don'ts
+Times are absolute (`Format.stamp`), because the widget is only redrawn on refresh. Without a car picture, the car slot is simply omitted.
 
 ### Do:
 - **Do** reference Material roles (`primary`, `surfaceContainer`, `error`, `MaterialTheme.colorScheme.sheet`) so dynamic colour works; the hex values here are only the Android 8 to 11 fallback.

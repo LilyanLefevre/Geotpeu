@@ -1,5 +1,6 @@
 package com.lilyan.geotpeu.data
 
+import com.lilyan.geotpeu.domain.BatteryHealth
 import com.lilyan.geotpeu.domain.ChargeSpeed
 import com.lilyan.geotpeu.domain.ChargeState
 import com.lilyan.geotpeu.domain.ChargingStatus
@@ -27,7 +28,7 @@ internal fun StatusDto.toSnapshot(fetchedAt: Instant): VehicleSnapshot {
             readAt = listOf(electric.updatedAt, electric.createdAt, updatedAt)
                 .firstNotNullOfOrNull { it?.let { t -> runCatching { Instant.parse(t) }.getOrNull() } } ?: fetchedAt,
         ),
-        sohPercent = (ext?.battery ?: electric.battery)?.health?.capacity?.takeIf { it in 1.0..100.0 },
+        batteryHealth = (ext?.battery ?: electric.battery)?.health.toBatteryHealth(),
         climate = (preconditioning ?: preconditionning)?.airConditioning.toClimate(),
         lock = doorsState.toLock(),
         openings = doorsState?.opening.orEmpty().mapNotNull { o ->
@@ -43,6 +44,14 @@ internal fun StatusDto.toSnapshot(fetchedAt: Instant): VehicleSnapshot {
             ?.let { GeoPoint(lat = it[1], lon = it[0]) },
         fetchedAt = fetchedAt,
     )
+}
+
+/** Capacité si la voiture la donne, sinon résistance. Hors de 1..100 % (valeurs aberrantes vues > 100), ignoré. */
+private fun BatteryHealthDto?.toBatteryHealth(): BatteryHealth? {
+    val valid = 1.0..100.0
+    this?.capacity?.takeIf { it in valid }?.let { return BatteryHealth(it, BatteryHealth.Basis.Capacity) }
+    this?.resistance?.takeIf { it in valid }?.let { return BatteryHealth(it, BatteryHealth.Basis.Resistance) }
+    return null
 }
 
 private fun ChargingDto?.toStatus(): ChargingStatus = when (this?.status) {

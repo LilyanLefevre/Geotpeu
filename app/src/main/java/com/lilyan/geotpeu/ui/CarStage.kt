@@ -64,8 +64,8 @@ fun CarStage(picturePath: String?, name: String?, modifier: Modifier = Modifier,
         // Centrée, un peu vers le sol.
         contentAlignment = BiasAlignment(0f, 0.45f),
     ) {
-        // Déborde légèrement l'écran en largeur, sans jamais dépasser la hauteur disponible.
-        val w = min(maxWidth * 1.08f, maxHeight * 0.86f * ratio)
+        // La silhouette de profil peut déborder un peu ; une vraie photo (souvent de trois-quarts) reste entière.
+        val w = min(maxWidth * (if (b != null) 0.96f else 1.08f), maxHeight * 0.86f * ratio)
         Box(Modifier.requiredSize(w, w / ratio)) {
             FloorShadow(Modifier.fillMaxSize())
             if (b != null) {

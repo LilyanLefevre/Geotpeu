@@ -58,6 +58,19 @@ class VehiclePictureStore(context: Context, private val http: OkHttpClient) {
 }
 
 /**
+ * Les rendus visuel3d (`V3DImage.ashx?...&view=NNN`) : 001 à 009 sont des vues extérieures,
+ * 010 et au-delà l'habitacle. On garde l'extérieur, trois-quarts avant d'abord (le plus « configurateur »),
+ * puis face, profil, arrière. Une URL sans paramètre view garde sa place, après les vues connues.
+ */
+internal fun exteriorViewsFirst(urls: List<String>): List<String> {
+    val preference = listOf("006", "007", "008", "009", "002", "001", "003", "004", "005")
+    fun view(url: String) = Regex("[?&]view=([0-9]+)").find(url)?.groupValues?.get(1)
+    return urls
+        .filter { url -> view(url)?.let { it.toIntOrNull()?.let { n -> n < 10 } ?: true } ?: true }
+        .sortedBy { url -> view(url)?.let { preference.indexOf(it).takeIf { i -> i >= 0 } } ?: preference.size }
+}
+
+/**
  * Rend transparent le fond uni d'une photo studio, par remplissage depuis les bords :
  * une carrosserie blanche au centre n'est pas touchée car elle n'est pas reliée au bord.
  * Ne fait rien si l'image est déjà détourée ou si les coins ne sont pas d'une même couleur.

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.lilyan.geotpeu.data.Brand
 import com.lilyan.geotpeu.data.StellantisConfig
+import com.lilyan.geotpeu.domain.BatteryHealth
 import com.lilyan.geotpeu.domain.ChargeSpeed
 import com.lilyan.geotpeu.domain.ChargeState
 import com.lilyan.geotpeu.domain.ChargingStatus
@@ -135,7 +136,7 @@ class ScreenshotTest {
                         status = ChargingStatus.Charging(Duration.ofMinutes(85), 42, ChargeSpeed.Slow),
                         readAt = readAt,
                     ),
-                    sohPercent = 94.5,
+                    batteryHealth = BatteryHealth(94.5, BatteryHealth.Basis.Capacity),
                     climate = ClimateState.On,
                     lock = LockState.Unlocked,
                     openings = listOf(Opening("Conducteur", false), Opening("Coffre", true)),

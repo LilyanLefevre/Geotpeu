@@ -33,6 +33,10 @@ object Format {
         }
     }
 
+    /** « 100 % » ou « 94,5 % ». */
+    fun percent(value: Double): String =
+        if (value % 1.0 == 0.0) "${value.toInt()} %" else String.format(Locale.FRANCE, "%.1f %%", value)
+
     fun km(value: Int) = "${km.format(value)} km"
 
     fun status(state: ChargeState, short: Boolean = false): String = when (val s = state.status) {
@@ -83,7 +87,7 @@ object Format {
 
     fun climate(c: ClimateState): String = when (c) {
         ClimateState.On -> "En marche"
-        ClimateState.Off -> "Arrêté"
+        ClimateState.Off -> "Arrêtée"
         ClimateState.Unknown -> "—"
         is ClimateState.Failure -> when (c.cause) {
             ClimateFailure.DoorOpened -> "Échec : porte ouverte"

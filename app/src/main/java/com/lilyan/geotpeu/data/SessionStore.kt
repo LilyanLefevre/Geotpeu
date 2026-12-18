@@ -24,14 +24,20 @@ data class Session(
     val accessExpiresAtEpochSec: Long = 0,
     val vehicleId: String? = null,
     val vehicleName: String? = null,
+    /** Nom choisi par l'utilisateur : l'API ne donne souvent pas le modèle. */
+    val vehicleNickname: String? = null,
     val vehicleBrand: String? = null,
     val vehiclePictureUrl: String? = null,
     /** Toutes les vues proposées : certaines renvoient 404 côté Stellantis, on essaie la suivante. */
     val vehiclePictureUrls: List<String> = emptyList(),
     /** Dernière lecture de /user/vehicles : relue au plus une fois par jour tant que la photo manque. */
     val vehicleResolvedAtEpochSec: Long = 0,
+    /** Version de la règle de choix de la photo : la changer force une relecture et un nouveau téléchargement. */
+    val pictureRule: Int = 0,
     /** Pause après un 503/429 : aucun appel API avant cette date. */
     val pausedUntilEpochSec: Long = 0,
+    /** Notifications « charge à 80 % » et « charge terminée ». */
+    val chargeNotifications: Boolean = false,
 ) {
     val isLoggedIn: Boolean get() = config != null && refreshToken != null
 }

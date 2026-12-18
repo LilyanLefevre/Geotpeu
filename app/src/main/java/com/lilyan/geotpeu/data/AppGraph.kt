@@ -26,7 +26,8 @@ class AppGraph private constructor(context: Context) {
     val brandApp = BrandAppCredentials(context.applicationContext, json)
     private val api = ConnectedCarApi(auth, store, http, json)
     val pictures = VehiclePictureStore(context.applicationContext, http)
-    val repository: VehicleRepository = StellantisVehicleRepository(api, store, pictures, json)
+    val notifier = ChargeNotifier(context.applicationContext, store)
+    val repository: VehicleRepository = StellantisVehicleRepository(api, store, pictures, json, notifier::onNewSnapshot)
     val control: VehicleControl = ControlNotAvailable
 
     companion object {

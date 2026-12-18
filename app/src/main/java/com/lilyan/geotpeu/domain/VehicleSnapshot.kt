@@ -6,7 +6,7 @@ import java.time.Instant
 data class VehicleSnapshot(
     val charge: ChargeState,
     /** State of Health de la batterie de traction, en %. Pas toujours fourni par l'API. */
-    val sohPercent: Double?,
+    val batteryHealth: BatteryHealth?,
     val climate: ClimateState,
     val lock: LockState,
     val openings: List<Opening>,
@@ -19,6 +19,15 @@ data class VehicleSnapshot(
     /** Moment où on a reçu cette donnée de l'API. */
     val fetchedAt: Instant,
 )
+
+/**
+ * Santé de la batterie de traction, en %. Deux mesures possibles selon les voitures :
+ * la capacité (SoH au sens courant, énergie stockable vs neuve) ou, à défaut, la résistance interne
+ * (souvent proche de 100 %, elle surestime l'état réel : on l'affiche en le disant).
+ */
+data class BatteryHealth(val percent: Double, val basis: Basis) {
+    enum class Basis { Capacity, Resistance }
+}
 
 /** Identité du véhicule, stable entre deux refresh. */
 data class VehicleInfo(

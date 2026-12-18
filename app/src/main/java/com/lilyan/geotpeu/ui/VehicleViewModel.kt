@@ -31,6 +31,7 @@ data class UiState(
     val session: SessionUi = SessionUi.Loading,
     val snapshot: VehicleSnapshot? = null,
     val vehicle: VehicleInfo? = null,
+    val chargeNotifications: Boolean = false,
     val refreshing: Boolean = false,
     val error: String? = null,
     /** false pendant une pause anti-blocage : réessayer ne servirait à rien. */
@@ -63,6 +64,7 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
             session = if (session.isLoggedIn) SessionUi.LoggedIn else SessionUi.LoggedOut(session.config),
             snapshot = snapshot,
             vehicle = vehicle,
+            chargeNotifications = session.chargeNotifications,
             refreshing = t.refreshing,
             error = t.error,
             errorRetryable = t.errorRetryable,
@@ -109,6 +111,14 @@ class VehicleViewModel(private val graph: AppGraph) : ViewModel() {
             }
             if (result.isSuccess) refresh()
         }
+    }
+
+    fun setChargeNotifications(on: Boolean) {
+        viewModelScope.launch { graph.store.update { it.copy(chargeNotifications = on) } }
+    }
+
+    fun rename(name: String?) {
+        viewModelScope.launch { graph.repository.rename(name) }
     }
 
     fun toastShown() = transient.update { it.copy(toast = null) }

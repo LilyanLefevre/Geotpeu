@@ -34,6 +34,16 @@ class VehiclePictureStoreTest {
     }
 
     @Test
+    fun `vues exterieures seulement, trois-quarts avant d'abord`() {
+        val base = "https://visuel3d-secure.peugeot.com/V3DImage.ashx?client=x&back=0&format=png&view="
+        val urls = (1..12).map { base + "%03d".format(it) }
+        val ordered = exteriorViewsFirst(urls).map { it.substringAfterLast("view=") }
+        assertEquals(listOf("006", "007", "008", "009", "002", "001", "003", "004", "005"), ordered)
+        // Sans paramètre view : l'URL est gardée telle quelle.
+        assertEquals(listOf("https://x/a.png"), exteriorViewsFirst(listOf("https://x/a.png")))
+    }
+
+    @Test
     fun `image deja detouree ou coins heterogenes - rien ne change`() {
         val transparent = IntArray(60).also { it[25] = blue }
         assertFalse(removeUniformBackground(transparent, 10, 6))

@@ -1,15 +1,18 @@
 package com.lilyan.geotpeu.data
 
+import com.lilyan.geotpeu.BuildConfig
 import com.lilyan.geotpeu.domain.RefreshError
 import com.lilyan.geotpeu.domain.VehicleInfo
 import com.lilyan.geotpeu.domain.VehicleRepository
 import com.lilyan.geotpeu.domain.VehicleSnapshot
 import kotlinx.coroutines.CancellationException
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.map
@@ -28,6 +31,8 @@ class StellantisVehicleRepository(
     private val store: SessionStore,
     private val pictures: VehiclePictureStore,
     private val json: Json,
+    /** Appelé après chaque nouvel état valide, avec l'état précédent (notifications de charge). */
+    private val onNewSnapshot: suspend (previous: VehicleSnapshot?, current: VehicleSnapshot) -> Unit = { _, _ -> },
 ) : VehicleRepository {
 
     // Le fichier photo n'est pas observable : on réémet quand la session change (fin de téléchargement incluse).
@@ -37,7 +42,9 @@ class StellantisVehicleRepository(
         val config = s.config ?: return@combine null
         if (s.vehicleId == null) return@combine null
         VehicleInfo(
-            name = s.vehicleName?.takeIf { it.isNotBlank() && it != "unknown" } ?: config.brand.label,
+            name = s.vehicleNickname?.takeIf { it.isNotBlank() }
+                ?: s.vehicleName?.takeIf { it.isNotBlank() && it != "unknown" }
+                ?: config.brand.label,
             brand = s.vehicleBrand?.takeIf { it.isNotBlank() } ?: config.brand.label,
             picturePath = pictures.file.takeIf { it.exists() }?.path,
         )
@@ -49,6 +56,10 @@ class StellantisVehicleRepository(
                 json.decodeFromString<StatusDto>(it.json).toSnapshot(Instant.ofEpochSecond(it.fetchedAtEpochSec))
             }.getOrNull()
         }
+    }
+
+    override suspend fun rename(name: String?) {
+        store.update { it.copy(vehicleNickname = name?.trim()?.takeIf { n -> n.isNotEmpty() }?.take(40)) }
     }
 
     private val lock = Mutex()
@@ -82,21 +93,27 @@ class StellantisVehicleRepository(
     private suspend fun doRefresh(): VehicleSnapshot {
         val session = store.current()
         if (!session.isLoggedIn) throw RefreshError.NotAuthenticated("Pas connecté")
-        val pictureMissing = !pictures.file.exists()
+        if (session.pictureRule != PICTURE_RULE) pictures.clear() // ancienne règle : photo à refaire
+        val pictureMissing = !pictures.file.exists() || session.pictureRule != PICTURE_RULE
         val resolvedLongAgo = Instant.now().epochSecond - session.vehicleResolvedAtEpochSec > VEHICLE_RECHECK_SEC
         val vehicleId = session.vehicleId
-            ?.takeIf { session.vehicleName != null && !(pictureMissing && resolvedLongAgo) }
+            ?.takeIf {
+                session.vehicleName != null && session.pictureRule == PICTURE_RULE && !(pictureMissing && resolvedLongAgo)
+            }
             ?: resolveVehicle()
         val raw = api.statusJson(vehicleId)
         val now = Instant.now()
         // On valide le mapping AVANT d'écraser le cache : une réponse cassée ne remplace pas une bonne.
         val snapshot = json.decodeFromString<StatusDto>(raw).toSnapshot(now)
+        val previous = lastKnown.first()
         store.saveLastStatus(CachedStatus(raw, now.epochSecond))
+        runCatching { onNewSnapshot(previous, snapshot) } // une notification ratée ne fait pas échouer le refresh
         // Photo : jamais bloquante pour le statut, bornée dans le temps, réessayée au refresh suivant.
         if (!pictures.file.exists()) {
             val s = store.current()
             withTimeoutOrNull(PICTURE_TIMEOUT_MS) {
-                s.vehiclePictureUrls.ifEmpty { listOfNotNull(s.vehiclePictureUrl) }.any { pictures.ensure(it) }
+                exteriorViewsFirst(s.vehiclePictureUrls.ifEmpty { listOfNotNull(s.vehiclePictureUrl) })
+                    .any { pictures.ensure(it) }
             }
             pictureVersion.update { it + 1 }
         }
@@ -107,6 +124,16 @@ class StellantisVehicleRepository(
     private suspend fun resolveVehicle(): String {
         val v = api.vehicles().firstOrNull()
             ?: throw RefreshError.Unexpected(IllegalStateException("Aucun véhicule sur ce compte"))
+        if (BuildConfig.DEBUG) v.pictures.forEachIndexed { i, url ->
+            // Paramètres des rendus, VIN masqué : pour savoir quelles vues sont extérieures.
+            val q = url.toHttpUrlOrNull()?.let { u ->
+                u.queryParameterNames.joinToString("&") { k ->
+                    val value = u.queryParameter(k).orEmpty()
+                    "$k=" + if (value.length == 17 && value.all { it.isLetterOrDigit() }) "<vin>" else value
+                }
+            }
+            android.util.Log.w("Geotpeu", "picture[$i] ${url.toHttpUrlOrNull()?.encodedPath} ?$q")
+        }
         store.update {
             it.copy(
                 vehicleId = v.id,
@@ -115,6 +142,7 @@ class StellantisVehicleRepository(
                 vehiclePictureUrl = v.pictures.firstOrNull(),
                 vehiclePictureUrls = v.pictures,
                 vehicleResolvedAtEpochSec = Instant.now().epochSecond,
+                pictureRule = PICTURE_RULE,
             )
         }
         return v.id
@@ -144,6 +172,7 @@ class StellantisVehicleRepository(
         const val TOTAL_TIMEOUT_MS = 25_000L
         const val PICTURE_TIMEOUT_MS = 8_000L
         const val VEHICLE_RECHECK_SEC = 24 * 3600L
+        const val PICTURE_RULE = 2
         val RATE_LIMIT_PAUSE: java.time.Duration = java.time.Duration.ofHours(1)
     }
 }
