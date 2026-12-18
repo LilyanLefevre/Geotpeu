@@ -214,7 +214,7 @@ Neutral tonal surfaces carry the world; colour appears only where it means somet
 - **Gutters:** 24 dp horizontal inside the sheet and login sheet; 16 dp around banners; list rows inset 8 dp with Material's own padding.
 - **Rhythm:** 4 / 8 / 12 / 16 / 20 / 24 dp. Essentials: 12 dp between number and track, 10 dp track to status, 20 dp to commands, 16 dp to lock line, 20 dp bottom.
 - **Large font (font scale ≥ 1.5):** percentage and range stack vertically; commands wrap to two per row at 150 dp wide instead of four at 80 dp.
-- **Widget:** four responsive layouts, strip 110×48, square 110×110, bar 250×48 and large 250×110 dp. Two picker entries share them: Charge (2×1) and Voiture (4×2).
+- **Widget:** responsive layouts at the breakpoints strip 110×48 (and 110×72 with the track), square 110×110, bar 250×48 and large 250×110 dp. In responsive mode Glance hands out the matched breakpoint, not the real size, so a layout change needs its own breakpoint. Two picker entries share them: Charge (2×1) and Voiture (4×2).
 
 ## Elevation & Depth
 
@@ -259,7 +259,7 @@ Full-width, 52 dp tall: `Button` for the primary action ("Se connecter avec …"
 
 ### Widget
 Glance card on `widgetBackground`, 24 dp corners, 14 dp side padding.
-- **Strip** (2×1): percentage at 26 sp with a muted "%", range at 13 sp, then "relevé HH:mm" at 12 sp muted.
+- **Strip** (2×1): percentage at 26 sp with a muted "%", range at 13 sp, the 6 dp charge track when the widget is at least 72 dp tall, then "relevé HH:mm" at 12 sp muted.
 - **Square** (2×2): the car render fills the top, then percentage at 28 sp with range, then the report time.
 - **Bar** (4×1): the car 96 dp wide on the left; percentage and range on the right, then status and time on one line.
 - **Large** (4×2): the car takes half the width; percentage at 40 sp, range, a 6 dp track in `primary` on `surfaceVariant`, status (`primary` when charging), and the report time.

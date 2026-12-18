@@ -53,7 +53,8 @@ import kotlinx.coroutines.flow.first
  */
 class ChargeWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(STRIP, SQUARE, BAR, LARGE))
+    // En mode responsive, LocalSize vaut le point de rupture retenu, pas la taille réelle.
+    override val sizeMode = SizeMode.Responsive(setOf(STRIP, STRIP_TALL, SQUARE, BAR, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val graph = AppGraph.get(context)
@@ -93,14 +94,29 @@ class ChargeWidget : GlanceAppWidget() {
         }
     }
 
-    /** 2×1 : la charge en une ligne, l'heure du relevé dessous. */
+    /** 2×1 : la charge en une ligne, la jauge si la hauteur le permet, l'heure du relevé dessous. */
     @Composable
     private fun Strip(s: VehicleSnapshot) {
         Row(verticalAlignment = Alignment.Vertical.Bottom) {
             Percent(s, 26)
             Text("  ${Format.km(s.charge.autonomy.km)}", style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
         }
+        if (LocalSize.current.height >= STRIP_TALL.height) {
+            Spacer(GlanceModifier.height(4.dp))
+            ChargeTrack(s)
+            Spacer(GlanceModifier.height(4.dp))
+        }
         Text("relevé ${Format.stamp(s.charge.readAt)}", maxLines = 1, style = muted())
+    }
+
+    @Composable
+    private fun ChargeTrack(s: VehicleSnapshot) {
+        LinearProgressIndicator(
+            progress = s.charge.soc.value / 100f,
+            modifier = GlanceModifier.fillMaxWidth().height(6.dp),
+            color = GlanceTheme.colors.primary,
+            backgroundColor = GlanceTheme.colors.surfaceVariant,
+        )
     }
 
     /** 2×2 : la voiture en haut, la charge dessous. */
@@ -140,12 +156,7 @@ class ChargeWidget : GlanceAppWidget() {
                 Percent(s, 40)
                 Text(Format.km(s.charge.autonomy.km), style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurface))
                 Spacer(GlanceModifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = s.charge.soc.value / 100f,
-                    modifier = GlanceModifier.fillMaxWidth().height(6.dp),
-                    color = GlanceTheme.colors.primary,
-                    backgroundColor = GlanceTheme.colors.surfaceVariant,
-                )
+                ChargeTrack(s)
                 Spacer(GlanceModifier.height(6.dp))
                 Text(Format.status(s.charge), maxLines = 1, style = status(s))
                 Text("relevé ${Format.stamp(s.charge.readAt)}", maxLines = 1, style = muted())
@@ -198,6 +209,7 @@ class ChargeWidget : GlanceAppWidget() {
 
     companion object {
         val STRIP = DpSize(110.dp, 48.dp)
+        val STRIP_TALL = DpSize(110.dp, 72.dp)
         val SQUARE = DpSize(110.dp, 110.dp)
         val BAR = DpSize(250.dp, 48.dp)
         val LARGE = DpSize(250.dp, 110.dp)
